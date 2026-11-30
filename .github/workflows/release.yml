@@ -96,10 +96,14 @@ jobs:
           if [[ ! "$TAG" =~ ^v ]]; then
             TAG="v$(cat VERSION | tr -d '[:space:]')"
           fi
+          NOTES_FILE="release-notes.md"
+          [[ -f "$NOTES_FILE" ]] || NOTES_FILE="CHANGELOG.md"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "SoundDeck $TAG" --notes-file "$NOTES_FILE"
           else
             gh release create "$TAG" release-assets/* \
               --title "SoundDeck $TAG" \
-              --notes-file CHANGELOG.md
+              --notes-file "$NOTES_FILE" \
+              --generate-notes
           fi
