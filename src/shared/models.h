@@ -98,9 +98,17 @@ typedef struct {
 } SdRoutingProfile;
 
 typedef struct {
+    char device_name[SD_MAX_NAME_LEN];
+    char color[24]; /* "auto", "blue", "purple", "green", "amber", "red", "teal" */
+} SdDeviceColor;
+
+typedef struct {
     int schema_version;
     char ui_layout[16]; /* "list" or "grid" */
+    char card_style[16]; /* "tinted" or "accent" */
     bool prevent_ducking;
+    int color_count;
+    SdDeviceColor device_colors[SD_MAX_DEVICES];
     int priority_count;
     char priority_order[SD_MAX_DEVICES][SD_MAX_NAME_LEN];
     int profile_count;

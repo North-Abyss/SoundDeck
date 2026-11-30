@@ -269,8 +269,19 @@ static void serialize_state(const SdDaemonState *st, SdStrBuf *sb) {
     }
     sd_sb_append(sb, "]},\"config\":{\"ui_layout\":");
     sd_sb_append_json_str(sb, st->config.ui_layout[0] ? st->config.ui_layout : "list");
-    sd_sb_appendf(sb, ",\"prevent_ducking\":%s,\"priority_order\":[",
+    sd_sb_append(sb, ",\"card_style\":");
+    sd_sb_append_json_str(sb, st->config.card_style[0] ? st->config.card_style : "tinted");
+    sd_sb_appendf(sb, ",\"prevent_ducking\":%s,\"device_colors\":[",
                   st->config.prevent_ducking ? "true" : "false");
+    for (int i = 0; i < st->config.color_count; i++) {
+        if (i > 0) sd_sb_append(sb, ",");
+        sd_sb_append(sb, "{\"device_name\":");
+        sd_sb_append_json_str(sb, st->config.device_colors[i].device_name);
+        sd_sb_append(sb, ",\"color\":");
+        sd_sb_append_json_str(sb, st->config.device_colors[i].color);
+        sd_sb_append(sb, "}");
+    }
+    sd_sb_append(sb, "],\"priority_order\":[");
     for (int i = 0; i < st->config.priority_count; i++) {
         if (i > 0) sd_sb_append(sb, ",");
         sd_sb_append_json_str(sb, st->config.priority_order[i]);
@@ -377,6 +388,23 @@ char *sd_daemon_handle_json(SdDaemonState *st, const char *req_json) {
         const char *layout = sd_json_get_str(req, "ui_layout", "");
         if (layout[0] && (strcmp(layout, "list") == 0 || strcmp(layout, "grid") == 0)) {
             snprintf(st->config.ui_layout, sizeof(st->config.ui_layout), "%s", layout);
+        }
+        const char *cstyle = sd_json_get_str(req, "card_style", "");
+        if (cstyle[0] && (strcmp(cstyle, "tinted") == 0 || strcmp(cstyle, "accent") == 0)) {
+            snprintf(st->config.card_style, sizeof(st->config.card_style), "%s", cstyle);
+        }
+        const char *cdev = sd_json_get_str(req, "color_device", "");
+        const char *cval = sd_json_get_str(req, "color_value", "");
+        if (cdev[0] && cval[0]) {
+            int slot = -1;
+            for (int i = 0; i < st->config.color_count; i++) {
+                if (strcmp(st->config.device_colors[i].device_name, cdev) == 0) { slot = i; break; }
+            }
+            if (slot < 0 && st->config.color_count < SD_MAX_DEVICES) slot = st->config.color_count++;
+            if (slot >= 0) {
+                snprintf(st->config.device_colors[slot].device_name, SD_MAX_NAME_LEN, "%s", cdev);
+                snprintf(st->config.device_colors[slot].color, 24, "%s", cval);
+            }
         }
         const SdJsonValue *duck = sd_json_get(req, "prevent_ducking");
         if (duck && duck->type == SD_JSON_BOOL) {

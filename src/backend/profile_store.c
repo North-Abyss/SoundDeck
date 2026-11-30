@@ -50,6 +50,7 @@ void sd_profile_config_init(SdProfileConfig *cfg) {
     memset(cfg, 0, sizeof(*cfg));
     cfg->schema_version = SD_PROFILE_SCHEMA_VER;
     snprintf(cfg->ui_layout, sizeof(cfg->ui_layout), "%s", "list");
+    snprintf(cfg->card_style, sizeof(cfg->card_style), "%s", "tinted");
     cfg->prevent_ducking = false;
 }
 
@@ -87,7 +88,22 @@ bool sd_profile_load(const char *path, SdProfileConfig *out_cfg) {
     out_cfg->schema_version = sd_json_get_int(root, "schema_version", SD_PROFILE_SCHEMA_VER);
     snprintf(out_cfg->ui_layout, sizeof(out_cfg->ui_layout), "%s",
              sd_json_get_str(root, "ui_layout", "list"));
+    snprintf(out_cfg->card_style, sizeof(out_cfg->card_style), "%s",
+             sd_json_get_str(root, "card_style", "tinted"));
     out_cfg->prevent_ducking = sd_json_get_bool(root, "prevent_ducking", false);
+
+    const SdJsonValue *dcols = sd_json_get(root, "device_colors");
+    if (dcols && dcols->type == SD_JSON_ARRAY) {
+        for (const SdJsonValue *dc = dcols->child; dc && out_cfg->color_count < SD_MAX_DEVICES; dc = dc->next) {
+            const char *dn = sd_json_get_str(dc, "device_name", "");
+            const char *cl = sd_json_get_str(dc, "color", "auto");
+            if (dn[0] && cl[0]) {
+                SdDeviceColor *dst = &out_cfg->device_colors[out_cfg->color_count++];
+                snprintf(dst->device_name, sizeof(dst->device_name), "%s", dn);
+                snprintf(dst->color, sizeof(dst->color), "%s", cl);
+            }
+        }
+    }
 
     const SdJsonValue *prio = sd_json_get(root, "priority_order");
     if (prio && prio->type == SD_JSON_ARRAY) {
@@ -140,8 +156,19 @@ bool sd_profile_save(const char *path, const SdProfileConfig *cfg) {
     sd_sb_init(&sb);
     sd_sb_appendf(&sb, "{\n  \"schema_version\": %d,\n  \"ui_layout\": ", cfg->schema_version);
     sd_sb_append_json_str(&sb, cfg->ui_layout[0] ? cfg->ui_layout : "list");
-    sd_sb_appendf(&sb, ",\n  \"prevent_ducking\": %s,\n  \"priority_order\": [",
+    sd_sb_append(&sb, ",\n  \"card_style\": ");
+    sd_sb_append_json_str(&sb, cfg->card_style[0] ? cfg->card_style : "tinted");
+    sd_sb_appendf(&sb, ",\n  \"prevent_ducking\": %s,\n  \"device_colors\": [",
                   cfg->prevent_ducking ? "true" : "false");
+    for (int i = 0; i < cfg->color_count; i++) {
+        if (i > 0) sd_sb_append(&sb, ", ");
+        sd_sb_append(&sb, "{\"device_name\": ");
+        sd_sb_append_json_str(&sb, cfg->device_colors[i].device_name);
+        sd_sb_append(&sb, ", \"color\": ");
+        sd_sb_append_json_str(&sb, cfg->device_colors[i].color);
+        sd_sb_append(&sb, "}");
+    }
+    sd_sb_append(&sb, "],\n  \"priority_order\": [");
     for (int i = 0; i < cfg->priority_count; i++) {
         if (i > 0) sd_sb_append(&sb, ", ");
         sd_sb_append_json_str(&sb, cfg->priority_order[i]);

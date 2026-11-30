@@ -82,7 +82,9 @@ MOCK_STATE = {
     },
     "config": {
         "ui_layout": "list",
+        "card_style": "tinted",
         "prevent_ducking": True,
+        "device_colors": [],
         "priority_order": [
             "bluez_output.41:42:A1:23:DE:57",
             "alsa_output.pci-0000_00_1f.3.analog-stereo",

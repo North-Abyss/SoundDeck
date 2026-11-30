@@ -1,7 +1,7 @@
 /*
  * SoundDeck GNOME Semantic Stylesheet
- * Theme-adaptive surface tokens + Calendar-style category color accents
- * for instant visual recognition across List and Grid layouts.
+ * Supports both Tinted Alpha-Blend + Strong Outline cards and Subtle Left-Accent
+ * cards across List and Grid layouts, with assignable Calendar-style colors.
  */
 
 window.background {
@@ -27,84 +27,72 @@ headerbar {
 }
 
 .sounddeck-card {
-    background-color: alpha(@theme_fg_color, 0.055);
-    border: 1px solid alpha(@theme_fg_color, 0.085);
+    background-color: alpha(@theme_fg_color, 0.05);
+    border: 1.5px solid alpha(@theme_fg_color, 0.11);
     border-radius: 14px;
     padding: 13px 16px;
     margin-bottom: 8px;
 }
 
 .sounddeck-grid-card {
-    background-color: alpha(@theme_fg_color, 0.055);
-    border: 1px solid alpha(@theme_fg_color, 0.085);
+    background-color: alpha(@theme_fg_color, 0.05);
+    border: 1.5px solid alpha(@theme_fg_color, 0.11);
     border-radius: 14px;
     padding: 12px 14px;
     min-width: 230px;
 }
 
-/* Calendar-style left color indicators by audio category */
-.sd-cat-wired {
-    border-left: 4px solid #3584e4;
+/* Mode 1: Theme-blended Tinted Fill + Strong Outlined Border */
+.sd-tint-blue {
+    background-color: alpha(#3584e4, 0.14);
+    border: 1.5px solid alpha(#3584e4, 0.68);
+}
+.sd-tint-purple {
+    background-color: alpha(#a347ba, 0.15);
+    border: 1.5px solid alpha(#a347ba, 0.70);
+}
+.sd-tint-green {
+    background-color: alpha(#2ec27e, 0.14);
+    border: 1.5px solid alpha(#2ec27e, 0.68);
+}
+.sd-tint-amber {
+    background-color: alpha(#e5a50a, 0.14);
+    border: 1.5px solid alpha(#e5a50a, 0.70);
+}
+.sd-tint-red {
+    background-color: alpha(#e01b24, 0.14);
+    border: 1.5px solid alpha(#e01b24, 0.68);
+}
+.sd-tint-teal {
+    background-color: alpha(#2190a4, 0.15);
+    border: 1.5px solid alpha(#2190a4, 0.70);
 }
 
-.sd-cat-bt {
-    border-left: 4px solid #a347ba;
-}
-
-.sd-cat-multi {
-    border-left: 4px solid #2ec27e;
-}
-
-.sd-cat-mic {
-    border-left: 4px solid #e5a50a;
-}
+/* Mode 2: Subtle Left Accent Stripe */
+.sd-accent-blue   { border-left: 4px solid #3584e4; }
+.sd-accent-purple { border-left: 4px solid #a347ba; }
+.sd-accent-green  { border-left: 4px solid #2ec27e; }
+.sd-accent-amber  { border-left: 4px solid #e5a50a; }
+.sd-accent-red    { border-left: 4px solid #e01b24; }
+.sd-accent-teal   { border-left: 4px solid #2190a4; }
 
 .sounddeck-banner {
-    background-color: alpha(@theme_selected_bg_color, 0.12);
-    border: 1px solid alpha(@theme_selected_bg_color, 0.22);
+    background-color: alpha(@theme_selected_bg_color, 0.13);
+    border: 1.5px solid alpha(@theme_selected_bg_color, 0.35);
     border-radius: 14px;
     padding: 12px 16px;
     margin-bottom: 10px;
 }
 
-.sounddeck-pill {
-    background-color: alpha(@theme_selected_bg_color, 0.20);
-    color: @theme_selected_bg_color;
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.sounddeck-pill-bt {
-    background-color: alpha(#a347ba, 0.22);
-    color: #c061cb;
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.sounddeck-pill-multi {
-    background-color: alpha(#2ec27e, 0.20);
-    color: #33d17a;
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.sounddeck-pill-mic {
-    background-color: alpha(#e5a50a, 0.20);
-    color: #f6d32d;
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 700;
-}
+.sd-pill-blue   { background-color: alpha(#3584e4, 0.24); color: #62a0ea; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.sd-pill-purple { background-color: alpha(#a347ba, 0.24); color: #dc8add; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.sd-pill-green  { background-color: alpha(#2ec27e, 0.22); color: #57e389; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.sd-pill-amber  { background-color: alpha(#e5a50a, 0.22); color: #f8e45c; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.sd-pill-red    { background-color: alpha(#e01b24, 0.22); color: #f66151; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+.sd-pill-teal   { background-color: alpha(#2190a4, 0.24); color: #5bc0d0; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
 
 .sounddeck-pill-subtle {
-    background-color: alpha(@theme_fg_color, 0.10);
+    background-color: alpha(@theme_fg_color, 0.12);
     color: @theme_fg_color;
     border-radius: 999px;
     padding: 2px 10px;
@@ -113,7 +101,7 @@ headerbar {
 }
 
 .sounddeck-dim {
-    opacity: 0.68;
+    opacity: 0.72;
     font-size: 12px;
 }
 

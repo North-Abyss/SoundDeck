@@ -47,6 +47,7 @@ typedef struct {
     bool user_interacting;
     bool suppressing_signals;
     bool grid_layout;
+    bool tinted_cards;
     bool prevent_ducking;
     bool outputs_expanded;
     bool inputs_expanded;
@@ -207,15 +208,54 @@ static double snap_volume_value(double raw, bool ctrl_held) {
     return sd_clamp_volume(pct / 100.0);
 }
 
+static void forward_scroll_to_page(GtkWidget *w, GdkEventScroll *ev) {
+    GtkWidget *sw = gtk_widget_get_ancestor(w, GTK_TYPE_SCROLLED_WINDOW);
+    if (!sw) return;
+    GtkAdjustment *vadj = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(sw));
+    if (!vadj) return;
+    double step = gtk_adjustment_get_step_increment(vadj);
+    if (step < 24.0) step = 42.0;
+    double cur = gtk_adjustment_get_value(vadj);
+    double dy = 0.0;
+    if (ev->direction == GDK_SCROLL_UP) dy = -step;
+    else if (ev->direction == GDK_SCROLL_DOWN) dy = step;
+    else if (ev->direction == GDK_SCROLL_SMOOTH) dy = ev->delta_y * step;
+    double lo = gtk_adjustment_get_lower(vadj);
+    double hi = gtk_adjustment_get_upper(vadj) - gtk_adjustment_get_page_size(vadj);
+    double next = cur + dy;
+    if (next < lo) next = lo;
+    if (next > hi) next = hi;
+    gtk_adjustment_set_value(vadj, next);
+}
+
 static gboolean on_volume_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data) {
     (void)data;
-    double step = (ev->state & GDK_CONTROL_MASK) ? 0.05 : 0.02;
+    if (!(ev->state & GDK_CONTROL_MASK)) {
+        forward_scroll_to_page(w, ev);
+        return TRUE; /* Never hijack plain page scrolling to change volume */
+    }
     double cur = gtk_range_get_value(GTK_RANGE(w));
-    double next = cur;
-    if (ev->direction == GDK_SCROLL_UP || ev->direction == GDK_SCROLL_RIGHT) next += step;
-    else if (ev->direction == GDK_SCROLL_DOWN || ev->direction == GDK_SCROLL_LEFT) next -= step;
-    else if (ev->direction == GDK_SCROLL_SMOOTH) next -= ev->delta_y * step;
-    next = snap_volume_value(next, (ev->state & GDK_CONTROL_MASK) != 0);
+    double dir = 0.0;
+    if (ev->direction == GDK_SCROLL_UP || ev->direction == GDK_SCROLL_RIGHT) dir = 1.0;
+    else if (ev->direction == GDK_SCROLL_DOWN || ev->direction == GDK_SCROLL_LEFT) dir = -1.0;
+    else if (ev->direction == GDK_SCROLL_SMOOTH) dir = -ev->delta_y;
+    double next = snap_volume_value(cur + dir * 0.05, true);
+    gtk_range_set_value(GTK_RANGE(w), next);
+    return TRUE;
+}
+
+static gboolean on_delay_scroll(GtkWidget *w, GdkEventScroll *ev, gpointer data) {
+    (void)data;
+    if (!(ev->state & GDK_CONTROL_MASK)) {
+        forward_scroll_to_page(w, ev);
+        return TRUE;
+    }
+    double cur = gtk_range_get_value(GTK_RANGE(w));
+    double dir = 0.0;
+    if (ev->direction == GDK_SCROLL_UP || ev->direction == GDK_SCROLL_RIGHT) dir = 1.0;
+    else if (ev->direction == GDK_SCROLL_DOWN || ev->direction == GDK_SCROLL_LEFT) dir = -1.0;
+    else if (ev->direction == GDK_SCROLL_SMOOTH) dir = -ev->delta_y;
+    double next = sd_clamp_delay_ms((int)(round((cur + dir * 25.0) / 25.0) * 25.0));
     gtk_range_set_value(GTK_RANGE(w), next);
     return TRUE;
 }
@@ -339,19 +379,49 @@ static void on_inputs_expander_notify(GObject *obj, GParamSpec *pspec, gpointer 
 
 /* ---------------- Calendar-Style Color Helpers ---------------- */
 
-static const char *sink_category_class(const SdJsonValue *devs, const char *sink_name, bool is_bt, bool is_virt, int kind) {
-    if (kind == 1) return "sd-cat-mic";
-    if (is_virt || (sink_name && strcmp(sink_name, SD_COMBINE_SINK_NAME) == 0)) return "sd-cat-multi";
+static const char *resolve_color_name(
+    const SdJsonValue *cfg,
+    const SdJsonValue *devs,
+    const char *sink_name,
+    bool is_bt,
+    bool is_virt,
+    int kind
+) {
+    if (sink_name && sink_name[0] && cfg) {
+        const SdJsonValue *dcols = sd_json_get(cfg, "device_colors");
+        for (const SdJsonValue *dc = dcols ? dcols->child : NULL; dc; dc = dc->next) {
+            if (strcmp(sd_json_get_str(dc, "device_name", ""), sink_name) == 0) {
+                const char *cl = sd_json_get_str(dc, "color", "auto");
+                if (cl[0] && strcmp(cl, "auto") != 0) return cl;
+            }
+        }
+    }
+    if (kind == 1) return "amber";
+    if (is_virt || (sink_name && strcmp(sink_name, SD_COMBINE_SINK_NAME) == 0)) return "green";
     if (is_bt || (sink_name && strncmp(sink_name, SD_BLUEZ_OUTPUT_PREFIX, strlen(SD_BLUEZ_OUTPUT_PREFIX)) == 0)) {
-        return "sd-cat-bt";
+        return "purple";
     }
     for (const SdJsonValue *d = devs ? devs->child : NULL; d; d = d->next) {
         if (sink_name && strcmp(sd_json_get_str(d, "name", ""), sink_name) == 0) {
-            if (sd_json_get_bool(d, "is_virtual", false)) return "sd-cat-multi";
-            if (sd_json_get_bool(d, "is_bluetooth", false)) return "sd-cat-bt";
+            if (sd_json_get_bool(d, "is_virtual", false)) return "green";
+            if (sd_json_get_bool(d, "is_bluetooth", false)) return "purple";
         }
     }
-    return "sd-cat-wired";
+    return "blue";
+}
+
+static void apply_card_color(SdUiApp *ui, GtkWidget *card, const char *color_name) {
+    char cls[48];
+    snprintf(cls, sizeof(cls), "%s-%s", ui->tinted_cards ? "sd-tint" : "sd-accent", color_name);
+    add_class(card, cls);
+}
+
+static GtkWidget *make_color_pill(const char *text, const char *color_name) {
+    char cls[48];
+    snprintf(cls, sizeof(cls), "sd-pill-%s", color_name ? color_name : "blue");
+    GtkWidget *lbl = gtk_label_new(text);
+    add_class(lbl, cls);
+    return lbl;
 }
 
 static GtkWidget *make_pill(const char *text, const char *cls) {
@@ -446,7 +516,7 @@ static void add_card_to_container(SdUiApp *ui, GtkWidget *container, GtkWidget *
     }
 }
 
-static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap) {
+static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonValue *cfg) {
     clear_container(ui->apps_box);
     const SdJsonValue *devs = sd_json_get(snap, "devices");
     const SdJsonValue *strs = sd_json_get(snap, "streams");
@@ -479,7 +549,7 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap) {
 
             GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
             add_class(card, ui->grid_layout ? "sounddeck-grid-card" : "sounddeck-card");
-            add_class(card, sink_category_class(devs, target, false, false, kind));
+            apply_card_color(ui, card, resolve_color_name(cfg, devs, target, false, false, kind));
 
             GtkWidget *top = gtk_box_new(ui->grid_layout ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 8);
             GtkWidget *title_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
@@ -567,7 +637,8 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap) {
 
         GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
         add_class(card, ui->grid_layout ? "sounddeck-grid-card" : "sounddeck-card");
-        add_class(card, sink_category_class(devs, name, bt, virt, kind));
+        const char *dcolor = resolve_color_name(cfg, devs, name, bt, virt, kind);
+        apply_card_color(ui, card, dcolor);
 
         GtkWidget *top = gtk_box_new(ui->grid_layout ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 8);
         GtkWidget *title_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
@@ -584,10 +655,10 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap) {
         gtk_box_pack_start(GTK_BOX(top), title_box, TRUE, TRUE, 0);
 
         GtkWidget *badges = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-        if (virt) gtk_box_pack_start(GTK_BOX(badges), make_pill("Multi-Out", "sounddeck-pill-multi"), FALSE, FALSE, 0);
-        else if (bt) gtk_box_pack_start(GTK_BOX(badges), make_pill("Bluetooth", "sounddeck-pill-bt"), FALSE, FALSE, 0);
-        else if (kind == 1) gtk_box_pack_start(GTK_BOX(badges), make_pill("Mic", "sounddeck-pill-mic"), FALSE, FALSE, 0);
-        else gtk_box_pack_start(GTK_BOX(badges), make_pill("Speaker", "sounddeck-pill"), FALSE, FALSE, 0);
+        if (virt) gtk_box_pack_start(GTK_BOX(badges), make_color_pill("Multi-Out", dcolor), FALSE, FALSE, 0);
+        else if (bt) gtk_box_pack_start(GTK_BOX(badges), make_color_pill("Bluetooth", dcolor), FALSE, FALSE, 0);
+        else if (kind == 1) gtk_box_pack_start(GTK_BOX(badges), make_color_pill("Mic", dcolor), FALSE, FALSE, 0);
+        else gtk_box_pack_start(GTK_BOX(badges), make_color_pill("Speaker", dcolor), FALSE, FALSE, 0);
 
         if (is_def) {
             gtk_box_pack_start(GTK_BOX(badges), make_pill("Default", "sounddeck-pill-subtle"), FALSE, FALSE, 0);
@@ -640,7 +711,7 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap) {
             snprintf(desc, sizeof(desc), "%s  ->  %s", src, dst);
             GtkWidget *card = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
             add_class(card, "sounddeck-card");
-            add_class(card, "sd-cat-multi");
+            apply_card_color(ui, card, "green");
             GtkWidget *lbl = gtk_label_new(desc);
             gtk_label_set_xalign(GTK_LABEL(lbl), 0.0);
             GtkWidget *rm = gtk_button_new_with_label("Stop");
@@ -740,7 +811,7 @@ static void on_multi_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer d
     sd_sb_free(&sb);
 }
 
-static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap) {
+static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonValue *cfg) {
     clear_container(ui->multi_box);
     const SdJsonValue *devs = sd_json_get(snap, "devices");
     const SdJsonValue *comb = sd_json_get(snap, "combine");
@@ -772,13 +843,14 @@ static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap) {
 
         GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
         add_class(card, "sounddeck-card");
-        add_class(card, bt ? "sd-cat-bt" : "sd-cat-wired");
+        const char *mcolor = resolve_color_name(cfg, devs, name, bt, false, 0);
+        apply_card_color(ui, card, mcolor);
 
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
         GtkWidget *chk = gtk_check_button_new_with_label(desc);
         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), checked);
         gtk_box_pack_start(GTK_BOX(top), chk, TRUE, TRUE, 0);
-        gtk_box_pack_start(GTK_BOX(top), make_pill(bt ? "Bluetooth" : "Wired", bt ? "sounddeck-pill-bt" : "sounddeck-pill"), FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(top), make_color_pill(bt ? "Bluetooth" : "Wired", mcolor), FALSE, FALSE, 0);
         gtk_box_pack_start(GTK_BOX(card), top, FALSE, FALSE, 0);
 
         GtkWidget *dbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
@@ -802,6 +874,7 @@ static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap) {
         rc->ui = ui; rc->label = ms_lbl;
         snprintf(rc->name, sizeof(rc->name), "%s", name);
         g_signal_connect_data(scale, "value-changed", G_CALLBACK(on_multi_delay_changed), rc, on_row_ctx_destroy, 0);
+        g_signal_connect(scale, "scroll-event", G_CALLBACK(on_delay_scroll), ui);
         g_signal_connect(scale, "button-press-event", G_CALLBACK(on_widget_press), ui);
         g_signal_connect(scale, "button-release-event", G_CALLBACK(on_widget_release), ui);
 
@@ -905,6 +978,33 @@ static void on_grid_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer da
     send_async_cmd(ui, cmd, true);
 }
 
+static void on_card_style_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer data) {
+    (void)pspec;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    ui->tinted_cards = gtk_switch_get_active(sw);
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "{\"cmd\":\"set_prefs\",\"card_style\":\"%s\"}\n",
+             ui->tinted_cards ? "tinted" : "accent");
+    send_async_cmd(ui, cmd, true);
+}
+
+static void on_device_color_changed(GtkComboBox *combo, gpointer data) {
+    RowCtx *rc = (RowCtx *)data;
+    if (rc->ui->suppressing_signals) return;
+    const char *cval = gtk_combo_box_get_active_id(combo);
+    if (!cval || !cval[0]) return;
+    SdStrBuf sb;
+    sd_sb_init(&sb);
+    sd_sb_append(&sb, "{\"cmd\":\"set_prefs\",\"color_device\":");
+    sd_sb_append_json_str(&sb, rc->name);
+    sd_sb_append(&sb, ",\"color_value\":");
+    sd_sb_append_json_str(&sb, cval);
+    sd_sb_append(&sb, "}\n");
+    send_async_cmd(rc->ui, sb.data, true);
+    sd_sb_free(&sb);
+}
+
 static void on_duck_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer data) {
     (void)pspec;
     SdUiApp *ui = (SdUiApp *)data;
@@ -996,18 +1096,73 @@ static void build_profiles_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJso
     gtk_box_pack_start(GTK_BOX(row1), gsw, FALSE, FALSE, 0);
 
     GtkWidget *row2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-    GtkWidget *l2 = gtk_label_new("Prevent Notification Volume Ducking (Firefox / System Alerts)");
+    GtkWidget *l2 = gtk_label_new("Tinted Fill + Strong Outline Cards (Off = Left Stripe)");
     gtk_label_set_xalign(GTK_LABEL(l2), 0.0);
+    GtkWidget *csw = gtk_switch_new();
+    set_a11y(csw, "switch-card-style", "Tinted Fill Cards");
+    gtk_switch_set_active(GTK_SWITCH(csw), ui->tinted_cards);
+    g_signal_connect(csw, "notify::active", G_CALLBACK(on_card_style_toggled), ui);
+    gtk_box_pack_start(GTK_BOX(row2), l2, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(row2), csw, FALSE, FALSE, 0);
+
+    GtkWidget *row3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    GtkWidget *l3 = gtk_label_new("Prevent Notification Volume Ducking (Firefox / System Alerts)");
+    gtk_label_set_xalign(GTK_LABEL(l3), 0.0);
     GtkWidget *dsw = gtk_switch_new();
     set_a11y(dsw, "switch-prevent-ducking", "Prevent Notification Ducking");
     gtk_switch_set_active(GTK_SWITCH(dsw), ui->prevent_ducking);
     g_signal_connect(dsw, "notify::active", G_CALLBACK(on_duck_switch_toggled), ui);
-    gtk_box_pack_start(GTK_BOX(row2), l2, TRUE, TRUE, 0);
-    gtk_box_pack_start(GTK_BOX(row2), dsw, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(row3), l3, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(row3), dsw, FALSE, FALSE, 0);
 
     gtk_box_pack_start(GTK_BOX(pref_card), row1, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(pref_card), row2, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(pref_card), row3, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(ui->profiles_box), pref_card, FALSE, FALSE, 0);
+
+    /* Assignable Device Colors Card */
+    GtkWidget *col_hdr = gtk_label_new("Speaker & Mic Color Coding");
+    gtk_label_set_xalign(GTK_LABEL(col_hdr), 0.0);
+    add_class(col_hdr, "sounddeck-section-title");
+    gtk_box_pack_start(GTK_BOX(ui->profiles_box), col_hdr, FALSE, FALSE, 0);
+
+    const char *color_ids[] = {"auto", "blue", "purple", "green", "amber", "red", "teal", NULL};
+    const char *color_labels[] = {"Auto (By Type)", "Blue", "Purple", "Green", "Amber", "Red", "Teal", NULL};
+    for (const SdJsonValue *d = devs ? devs->child : NULL; d; d = d->next) {
+        const char *dname = sd_json_get_str(d, "name", "");
+        const char *ddesc = sd_json_get_str(d, "description", dname);
+        bool is_virt = sd_json_get_bool(d, "is_virtual", false);
+        bool is_bt = sd_json_get_bool(d, "is_bluetooth", false);
+        int kind = sd_json_get_int(d, "kind", 0);
+        const char *resolved = resolve_color_name(cfg, devs, dname, is_bt, is_virt, kind);
+
+        const char *assigned = "auto";
+        const SdJsonValue *dcols = sd_json_get(cfg, "device_colors");
+        for (const SdJsonValue *dc = dcols ? dcols->child : NULL; dc; dc = dc->next) {
+            if (strcmp(sd_json_get_str(dc, "device_name", ""), dname) == 0) {
+                assigned = sd_json_get_str(dc, "color", "auto");
+                break;
+            }
+        }
+
+        GtkWidget *ccard = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+        add_class(ccard, "sounddeck-card");
+        apply_card_color(ui, ccard, resolved);
+        GtkWidget *clbl = gtk_label_new(is_virt ? "SoundDeck Multi-Output" : ddesc);
+        gtk_label_set_xalign(GTK_LABEL(clbl), 0.0);
+        GtkWidget *ccombo = gtk_combo_box_text_new();
+        for (int ci = 0; color_ids[ci]; ci++) {
+            gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ccombo), color_ids[ci], color_labels[ci]);
+        }
+        gtk_combo_box_set_active_id(GTK_COMBO_BOX(ccombo), assigned);
+        RowCtx *rc_c = g_new0(RowCtx, 1);
+        rc_c->ui = ui; snprintf(rc_c->name, sizeof(rc_c->name), "%s", dname);
+        g_signal_connect_data(ccombo, "changed", G_CALLBACK(on_device_color_changed), rc_c, on_row_ctx_destroy, 0);
+        g_signal_connect(ccombo, "notify::popup-shown", G_CALLBACK(on_combo_popup_notify), ui);
+        gtk_box_pack_start(GTK_BOX(ccard), clbl, TRUE, TRUE, 0);
+        gtk_box_pack_start(GTK_BOX(ccard), ccombo, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(ui->profiles_box), ccard, FALSE, FALSE, 0);
+    }
 
     /* Fallback Priority Section */
     GtkWidget *phdr_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -1036,7 +1191,7 @@ static void build_profiles_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJso
         }
         GtkWidget *card = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
         add_class(card, "sounddeck-card");
-        add_class(card, is_bt ? "sd-cat-bt" : "sd-cat-wired");
+        apply_card_color(ui, card, resolve_color_name(cfg, devs, list[i], is_bt, false, 0));
         char rank_buf[320];
         snprintf(rank_buf, sizeof(rank_buf), "#%d  %.280s", i + 1, label);
         GtkWidget *rlbl = gtk_label_new(rank_buf);
@@ -1083,7 +1238,7 @@ static void build_profiles_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJso
 
             GtkWidget *card = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
             add_class(card, "sounddeck-card");
-            add_class(card, multi ? "sd-cat-multi" : "sd-cat-bt");
+            apply_card_color(ui, card, multi ? "green" : "purple");
 
             GtkWidget *tbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
             GtkWidget *pl = gtk_label_new(pname);
@@ -1148,6 +1303,7 @@ static void on_snapshot_done(GObject *src, GAsyncResult *res, gpointer data) {
     const SdJsonValue *cfg = sd_json_get(root, "config");
 
     ui->grid_layout = (strcmp(sd_json_get_str(cfg, "ui_layout", "list"), "grid") == 0);
+    ui->tinted_cards = (strcmp(sd_json_get_str(cfg, "card_style", "tinted"), "accent") != 0);
     ui->prevent_ducking = sd_json_get_bool(cfg, "prevent_ducking", false);
     if (ui->layout_btn) {
         gtk_button_set_image(GTK_BUTTON(ui->layout_btn),
@@ -1157,8 +1313,8 @@ static void on_snapshot_done(GObject *src, GAsyncResult *res, gpointer data) {
     }
 
     ui->suppressing_signals = true;
-    build_apps_tab(ui, snap);
-    build_multi_tab(ui, snap);
+    build_apps_tab(ui, snap, cfg);
+    build_multi_tab(ui, snap, cfg);
     build_profiles_tab(ui, snap, cfg);
     ui->suppressing_signals = false;
 
@@ -1252,6 +1408,7 @@ static GtkWidget *wrap_scrolled(GtkWidget *inner) {
 GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_override) {
     SdUiApp *ui = g_new0(SdUiApp, 1);
     ui->ref_count = 1;
+    ui->tinted_cards = true;
     ui->outputs_expanded = true;
     ui->inputs_expanded = true;
     if (socket_override && socket_override[0]) {

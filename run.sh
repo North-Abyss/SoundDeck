@@ -438,6 +438,8 @@ detect_and_run() {
                 cmake --build build -j"$(nproc)"
                 if [[ -x "build/sounddeck-ui" ]]; then
                     echo -e "${GREEN}Starting SoundDeck daemon + UI...${NC}"
+                    python3 -c 'import os, socket; p = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "sounddeck.sock"); s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); s.settimeout(0.5); s.connect(p); s.sendall(b"{\"cmd\":\"shutdown\"}\n"); s.recv(128); s.close()' 2>/dev/null || true
+                    sleep 0.15
                     ./build/sounddeckd --ensure || true
                     ./build/sounddeck-ui "$@"
                 elif [[ -x "build/sounddeck" ]]; then

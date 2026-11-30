@@ -171,14 +171,15 @@ int main(void) {
     assert(strstr(r4, "\"ok\":true") != NULL);
     free(r4);
 
-    char *r5 = sd_daemon_handle_json(&st, "{\"cmd\":\"set_prefs\",\"ui_layout\":\"grid\",\"prevent_ducking\":true}");
+    char *r5 = sd_daemon_handle_json(&st, "{\"cmd\":\"set_prefs\",\"ui_layout\":\"grid\",\"card_style\":\"tinted\",\"color_device\":\"bluez_output.41:42:A1:23:DE:57\",\"color_value\":\"teal\",\"prevent_ducking\":true}");
     assert(strstr(r5, "\"ok\":true") != NULL);
     free(r5);
 
     /* Reload from disk and verify profile + prefs persisted */
     SdProfileConfig loaded;
     assert(sd_profile_load(cfg_path, &loaded) == true);
-    assert(strcmp(loaded.ui_layout, "grid") == 0 && loaded.prevent_ducking == true);
+    assert(strcmp(loaded.ui_layout, "grid") == 0 && strcmp(loaded.card_style, "tinted") == 0 && loaded.prevent_ducking == true);
+    assert(loaded.color_count == 1 && strcmp(loaded.device_colors[0].color, "teal") == 0);
     assert(loaded.priority_count == 2 && loaded.profile_count == 1);
     assert(loaded.profiles[0].multi_output_enabled == true && loaded.profiles[0].member_count == 2);
     assert(loaded.profiles[0].members[0].delay_ms == 240);
