@@ -1,0 +1,30 @@
+# ==============================================================================
+# config/docker/compose.dev.yml.template
+# Local Development Docker Compose Stack for PT Projects
+#
+# Mounts persistent data into workspace/ to prevent git tracking of binaries.
+# ==============================================================================
+
+services:
+  app-dev:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: {{PROJECT_NAME}}-dev
+    restart: unless-stopped
+    ports:
+      - "${DEV_PORT:-3000}:${CONTAINER_PORT:-3000}"
+    environment:
+      - NODE_ENV=development
+      - PORT=${CONTAINER_PORT:-3000}
+    volumes:
+      # Mount source for live-reloading
+      - ../../src:/app/src
+      # Persistent local database/storage strictly inside workspace/
+      - ../../workspace/data:/app/data
+      - ../../workspace/tmp:/app/tmp
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${CONTAINER_PORT:-3000}/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

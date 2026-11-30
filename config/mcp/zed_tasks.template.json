@@ -1,0 +1,83 @@
+[
+  {
+    "label": "PT: Dev Server",
+    "command": "./run.sh",
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "PT: Run Tests (TDD)",
+    "command": "./run.sh",
+    "args": ["--test"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "PT: Build Production",
+    "command": "./run.sh",
+    "args": ["--build"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "PT: Quality & Governance Audit",
+    "command": "./run.sh",
+    "args": ["--audit"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "PT: Clean Temp & Audit Media",
+    "command": "./run.sh",
+    "args": ["--clean"],
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Safe Git Sync & Push",
+    "command": "./git-sync.sh",
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Configure Universal MCPs",
+    "command": "./scripts/dev/setup_mcp.sh",
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Check Upstream Template Updates",
+    "command": "./update-template.sh",
+    "args": ["--check"],
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Package Desktop App (Tauri)",
+    "command": "./run.sh",
+    "args": ["--package", "desktop"],
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Deploy GitHub Pages",
+    "command": "./run.sh",
+    "args": ["--deploy", "pages"],
+    "reveal": "always"
+  },
+  {
+    "label": "PT: Run Tests (Scoped / Quiet)",
+    "command": "./run.sh",
+    "args": ["--test", "--quiet", "-x"],
+    "reveal": "always",
+    "use_new_terminal": false
+  },
+  {
+    "label": "PT: Team Dashboard (btop TUI)",
+    "command": "./team.sh",
+    "reveal": "always",
+    "use_new_terminal": true
+  },
+  {
+    "label": "PT: Deploy Lean Server (VPS)",
+    "command": "./run.sh",
+    "args": ["--deploy", "server"],
+    "reveal": "always"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "index": 1201,
+    "sink": 1057,
+    "mute": false,
+    "volume": {
+      "front-left": { "value_percent": "85%" },
+      "front-right": { "value_percent": "85%" }
+    }
+  }
+]

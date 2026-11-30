@@ -1,0 +1,231 @@
+# ==============================================================================
+# Universal Multi-Stack .gitignore Template
+# Supports: Node/TS/Web, Flutter/Dart, Python, Go, Rust, C++/Qt, Godot, Docker
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Workspace & Local Scratch Policy (MANDATORY)
+# Track workspace scaffolding and README, ignore all scratch contents
+# ------------------------------------------------------------------------------
+workspace/*
+!workspace/README.md
+!workspace/archive/
+workspace/archive/*
+!workspace/archive/.gitkeep
+!workspace/audit/
+workspace/audit/*
+!workspace/audit/.gitkeep
+!workspace/docs/
+workspace/docs/*
+!workspace/docs/.gitkeep
+!workspace/repos/
+workspace/repos/*
+!workspace/repos/.gitkeep
+!workspace/tmp/
+workspace/tmp/*
+!workspace/tmp/.gitkeep
+/tmp/
+*.scratch.*
+scratch/
+
+# ------------------------------------------------------------------------------
+# Environment Variables & Secrets
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+secrets.json
+credentials.json
+
+# ------------------------------------------------------------------------------
+# Operating System & Editor Files
+# ------------------------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+
+# ------------------------------------------------------------------------------
+# Logs & Process Files
+# ------------------------------------------------------------------------------
+logs/
+*.log
+!log.md
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+pid
+*.pid
+*.seed
+.playwright-mcp/
+skills/system/
+.agents/skills/system/
+.zed/settings.json
+.zed/tasks.json
+
+# ------------------------------------------------------------------------------
+# Databases & Local Data Stores
+# ------------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+pb_data/
+workspace/pb_data/
+
+# ------------------------------------------------------------------------------
+# Node / TypeScript / Web
+# ------------------------------------------------------------------------------
+node_modules/
+jspm_packages/
+.npm
+.eslintcache
+.stylelintcache
+.tsbuildinfo
+.next/
+out/
+.nuxt/
+.vuepress/dist
+.cache/
+.parcel-cache/
+dist/
+build/
+coverage/
+.nyc_output/
+
+# ------------------------------------------------------------------------------
+# Flutter & Dart
+# ------------------------------------------------------------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+android/app/debug
+android/app/profile
+android/app/release
+android/app/.cxx
+android/.gradle
+**/ios/Flutter/.last_build_id
+**/macos/Flutter/ephemeral
+**/windows/flutter/ephemeral
+**/linux/flutter/ephemeral
+app.*.symbols
+app.*.map.json
+.fvm/
+.fvmrc
+
+# ------------------------------------------------------------------------------
+# Python
+# ------------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ------------------------------------------------------------------------------
+# Go & Rust
+# ------------------------------------------------------------------------------
+# Go
+/bin/
+/pkg/
+*.test
+*.exe
+
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# ------------------------------------------------------------------------------
+# C++ / Qt / CMake
+# ------------------------------------------------------------------------------
+CMakeLists.txt.user*
+CMakeCache.txt
+CMakeFiles
+CMakeScripts
+Testing
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps/
+*.o
+*.obj
+*.dll
+*.dylib
+*.a
+*.lib
+
+# ------------------------------------------------------------------------------
+# Godot Game Engine
+# ------------------------------------------------------------------------------
+.godot/
+*.translation
+import/
+export_presets.cfg
+
+# ------------------------------------------------------------------------------
+# SoundDeck Personal & Packaging Artifacts
+# ------------------------------------------------------------------------------
+SOUNDDECK_PLAN.md
+profiles.json
+*.local.*
+*.deb
+*.rpm

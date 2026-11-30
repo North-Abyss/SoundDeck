@@ -1,0 +1,16 @@
+{
+  "acp-safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|shell|execute_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 {{HOME}}/.gemini/config/acp_safety_gate.py --acp-deny",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

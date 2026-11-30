@@ -1,0 +1,15 @@
+// Prevents additional console window on Windows in release
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+//! Desktop Application Launcher (Tauri v2)
+//!
+//! [WHAT]
+//! Thin executable launcher for desktop platforms.
+//!
+//! [WHY]
+//! Keeps desktop executable logic decoupled from the core library (`lib.rs`),
+//! enabling pure desktop targets while maintaining unified mobile/desktop core architecture.
+
+fn main() {
+    app_desktop_lib::run();
+}

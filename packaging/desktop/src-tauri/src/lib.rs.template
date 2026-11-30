@@ -1,0 +1,20 @@
+//! Desktop Application Shell Library (Tauri v2)
+//!
+//! [WHAT]
+//! Provides cross-platform entry point for the desktop runtime shell.
+//!
+//! [WHY]
+//! In Tauri v2, core runtime logic compiles as a shared library annotated with
+//! `#[cfg_attr(mobile, tauri::mobile_entry_point)]` allowing seamless multi-target
+//! support (Linux, macOS, Windows, Android, iOS) while keeping `main.rs` minimal.
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|_app| {
+            // Lifecycle initialization hooks
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

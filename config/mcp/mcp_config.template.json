@@ -1,0 +1,101 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@playwright/mcp",
+        "--headless"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "chrome-devtools": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp",
+        "--headless"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "stitch": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@google/stitch",
+        "mcp",
+        "start"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "memory": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "fetch": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "mcp-fetch-server"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "github": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin",
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "{{GITHUB_TOKEN}}"
+      }
+    },
+    "sqlite": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "mcp-server-sqlite",
+        "--db",
+        "workspace/tmp/dev.db"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "context7": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    "sequential-thinking": {
+      "command": "{{NPX_PATH}}",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ],
+      "env": {
+        "PATH": "{{NODE_DIR}}:/usr/local/bin:/usr/bin:/bin"
+      }
+    }
+  }
+}

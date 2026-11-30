@@ -1,0 +1,159 @@
+/*
+ * SoundDeck GNOME Semantic Stylesheet
+ * Theme-adaptive surface tokens + Calendar-style category color accents
+ * for instant visual recognition across List and Grid layouts.
+ */
+
+window.background {
+    border-radius: 14px;
+}
+
+headerbar {
+    border-top-left-radius: 14px;
+    border-top-right-radius: 14px;
+    padding: 6px 10px;
+}
+
+.sounddeck-page {
+    padding: 16px 20px;
+}
+
+.sounddeck-section-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    opacity: 0.88;
+}
+
+.sounddeck-card {
+    background-color: alpha(@theme_fg_color, 0.055);
+    border: 1px solid alpha(@theme_fg_color, 0.085);
+    border-radius: 14px;
+    padding: 13px 16px;
+    margin-bottom: 8px;
+}
+
+.sounddeck-grid-card {
+    background-color: alpha(@theme_fg_color, 0.055);
+    border: 1px solid alpha(@theme_fg_color, 0.085);
+    border-radius: 14px;
+    padding: 12px 14px;
+    min-width: 230px;
+}
+
+/* Calendar-style left color indicators by audio category */
+.sd-cat-wired {
+    border-left: 4px solid #3584e4;
+}
+
+.sd-cat-bt {
+    border-left: 4px solid #a347ba;
+}
+
+.sd-cat-multi {
+    border-left: 4px solid #2ec27e;
+}
+
+.sd-cat-mic {
+    border-left: 4px solid #e5a50a;
+}
+
+.sounddeck-banner {
+    background-color: alpha(@theme_selected_bg_color, 0.12);
+    border: 1px solid alpha(@theme_selected_bg_color, 0.22);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+}
+
+.sounddeck-pill {
+    background-color: alpha(@theme_selected_bg_color, 0.20);
+    color: @theme_selected_bg_color;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sounddeck-pill-bt {
+    background-color: alpha(#a347ba, 0.22);
+    color: #c061cb;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sounddeck-pill-multi {
+    background-color: alpha(#2ec27e, 0.20);
+    color: #33d17a;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sounddeck-pill-mic {
+    background-color: alpha(#e5a50a, 0.20);
+    color: #f6d32d;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sounddeck-pill-subtle {
+    background-color: alpha(@theme_fg_color, 0.10);
+    color: @theme_fg_color;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.sounddeck-dim {
+    opacity: 0.68;
+    font-size: 12px;
+}
+
+.sounddeck-title {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.sounddeck-header-switcher {
+    background-color: alpha(@theme_fg_color, 0.06);
+    border-radius: 12px;
+    padding: 3px;
+}
+
+.sounddeck-header-switcher button {
+    border-radius: 9px;
+    padding: 5px 14px;
+    border: none;
+}
+
+.sounddeck-expander > title {
+    font-weight: 700;
+    font-size: 13px;
+    padding: 6px 4px;
+    border-radius: 10px;
+}
+
+button, combobox button, entry {
+    border-radius: 10px;
+}
+
+switch {
+    border-radius: 999px;
+}
+
+scale trough {
+    border-radius: 999px;
+    min-height: 6px;
+}
+
+scale slider {
+    border-radius: 999px;
+}

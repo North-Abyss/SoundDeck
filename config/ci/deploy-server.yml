@@ -1,0 +1,93 @@
+name: Lean Server Zero-Downtime Deployment
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: "production-deploy"
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    outputs:
+      release_id: ${{ steps.timestamp.outputs.release_id }}
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Run Test Gate
+        run: |
+          chmod +x ./run.sh
+          ./run.sh --test
+
+      - name: Run Build
+        run: |
+          ./run.sh --build
+
+      - name: Generate Release Timestamp
+        id: timestamp
+        run: echo "release_id=$(date +'%Y%m%d%H%M%S')" >> "$GITHUB_OUTPUT"
+
+      - name: Archive Built Distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-artifact
+          path: dist/
+          retention-days: 1
+
+  deploy-to-server:
+    runs-on: ubuntu-latest
+    needs: test-and-build
+    steps:
+      - name: Download Built Distribution
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-artifact
+          path: dist/
+
+      - name: Setup SSH Agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Sync Artifacts and Switch Live Release
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          APP_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/app' }}
+          SERVICE: ${{ secrets.DEPLOY_SERVICE || 'app' }}
+          RELEASE_ID: ${{ needs.test-and-build.outputs.release_id }}
+        run: |
+          RELEASE_DIR="$APP_PATH/releases/$RELEASE_ID"
+
+          # 1. Ensure remote directories exist
+          ssh -o StrictHostKeyChecking=no "$USER@$HOST" "mkdir -p '$RELEASE_DIR' '$APP_PATH/shared'"
+
+          # 2. Rsync compiled distribution only (no compilers, zero devDependencies)
+          rsync -avz --delete dist/ "$USER@$HOST:$RELEASE_DIR/"
+
+          # 3. Atomic symlink switch & service reload
+          ssh -o StrictHostKeyChecking=no "$USER@$HOST" << EOF
+            # Link shared persistent configuration
+            if [ -f "$APP_PATH/shared/.env" ]; then
+              ln -nfs "$APP_PATH/shared/.env" "$RELEASE_DIR/.env"
+            fi
+
+            # Link shared storage
+            if [ -d "$APP_PATH/shared/storage" ]; then
+              ln -nfs "$APP_PATH/shared/storage" "$RELEASE_DIR/storage"
+            fi
+
+            # Atomic swap
+            ln -nfsT "$RELEASE_DIR" "$APP_PATH/current"
+
+            # Graceful reload
+            sudo systemctl reload-or-restart "$SERVICE" || sudo systemctl restart "$SERVICE"
+
+            # Retain last 5 releases
+            cd "$APP_PATH/releases"
+            ls -dt */ 2>/dev/null | tail -n +6 | xargs -r rm -rf
+          EOF

@@ -1,0 +1,100 @@
+# SoundDeck
+
+**SoundDeck** is a lightweight native Linux **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, and Bluetooth profile daemon — built to work seamlessly alongside **`qpwgraph`**.
+
+Instead of wrestling with node-graph wires just to change an app's speaker, fix Bluetooth audio echo, or stop notifications from ducking your music, SoundDeck gives you an instant native GNOME interface, a fast terminal CLI (`sounddeck`), and a background daemon (`sounddeckd`).
+
+---
+
+## Features
+
+- **Apps & Routing (Tab 1):**
+  - Per-stream output selector (`GtkComboBox`), mute toggle, and `0–150%` volume sliders.
+  - **Precision Sliders:** Smooth `1%` drag with gentle snap detents at **`100%`** and **`150%`**, plus **`Ctrl` + drag/scroll** for exact **`5%` multiples** (`5, 10, 15, ...`).
+  - **Collapsible Drawers:** Fold/unfold **Outputs** and **Microphones & Inputs** cleanly.
+  - **Loopback / Feedback Routing:** Route any playback app (`pw-link` by port ID) or microphone (`pactl load-module module-loopback`) to an additional output sink.
+- **Echo-Free Multi-Output Share (Tab 2):**
+  - Stream audio simultaneously to **2+ outputs** (e.g., Built-in Speakers + Bluetooth headphones, or multiple Bluetooth devices).
+  - Creates a virtual `sounddeck_multi_out` sink and spawns per-speaker **`pw-loopback --delay=<sec>`** (`--capture-props '{"stream.capture.sink":true}'`) workers with **`0–500 ms`** delay sliders (`Ctrl` snaps to `25 ms`) so faster wired speakers wait for Bluetooth without echo.
+  - Moves active playback streams automatically and cleans up virtual sinks/links on disable or daemon exit.
+- **Color-Coded Grid vs. List Layout & Preferences (Tab 3):**
+  - Switch anytime between **List View** and **Color-Coded Compact Grid View** (`GtkFlowBox` vertical tiles) persisted in `~/.config/sounddeck/profiles.json`.
+  - **Calendar-style Color Indicators:** Wired Speakers (Blue), Bluetooth (Purple), Multi-Output (Green), Mics (Amber) — active apps inherit their target speaker's color stripe.
+  - **Prevent Notification Volume Ducking:** One-click toggle (`wpctl settings linking.role-based.duck-level 1.0`) so Firefox/GNOME alerts stop dimming YouTube or music playback.
+  - **Fallback Priority & Scene Profiles:** Ranked speaker fallback list + 1-click saved scene profiles with optional **auto-apply when a Bluetooth device connects**.
+- **Works Alongside `qpwgraph` & Auto-Refreshes Live:**
+  - Background `pactl subscribe` monitor updates the UI automatically when apps start/stop or Bluetooth devices connect/disconnect, while keeping all IPC off the GTK main thread (`GTask`) for zero freezes.
+
+---
+
+## Screenshots
+
+| List View (Collapsible Drawers & Color Accents) | Color-Coded Compact Grid View |
+| :---: | :---: |
+| ![SoundDeck List View](docs/assets/sounddeck-list.png) | ![SoundDeck Grid View](docs/assets/sounddeck-grid.png) |
+
+---
+
+## Quick Start
+
+### Dependencies (Ubuntu / Debian)
+```bash
+sudo apt install build-essential cmake pkg-config libgtk-3-dev pipewire-bin wireplumber pulseaudio-utils
+```
+
+### Build, Test & Run
+```bash
+./run.sh --test     # Compile and run CTest unit suites
+./run.sh --build    # Build Release binaries (sounddeckd, sounddeck, sounddeck-ui)
+./run.sh --dev      # Start sounddeckd + launch GTK3 UI
+```
+
+### Build & Install `.deb` Package
+```bash
+./run.sh --package linux
+sudo apt install ./dist/sounddeck_0.1.0_amd64.deb
+```
+
+---
+
+## CLI Cheat Sheet (`sounddeck`)
+
+`sounddeck` communicates with `sounddeckd` over `$XDG_RUNTIME_DIR/sounddeck.sock` (auto-starting the daemon when needed):
+
+```bash
+sounddeck status
+sounddeck vol mpv 85
+sounddeck mute Firefox on
+sounddeck route mpv alsa_output.pci-0000_00_1f.3.analog-stereo
+sounddeck multi alsa_output.pci-0000_00_1f.3.analog-stereo:220 bluez_output.41:42:A1:23:DE:57:0
+sounddeck multi off
+sounddeck profile save DualBT bluez_output.41:42:A1:23:DE:57
+sounddeck profile load DualBT
+sounddeck priority set bluez_output.41:42:A1:23:DE:57 alsa_output.pci-0000_00_1f.3.analog-stereo
+```
+
+---
+
+## Architecture
+
+```text
+src/
+├── shared/                 # Pure DTOs (models.h), limits (constants.h), zero-dep JSON (sd_json.c)
+├── integrations/pipewire/  # PipeWire ACL: pw-dump/pactl parser, wpctl/pw-link router, pw-loopback combine
+├── backend/                # sounddeckd Unix socket server, pactl subscribe monitor, atomic profiles.json
+├── frontend/
+│   ├── cli/                # sounddeck CLI
+│   └── gui/                # Non-blocking GTask GTK3 UI (ui_window.c, ipc_client.c)
+└── themes/tokens/          # Semantic GTK3 CSS + Calendar color accents (gtk_semantic.css)
+```
+
+### Automated UI Verification (`broadwayd`)
+```bash
+./scripts/dev/verify_ui.sh   # Launches GTK3 Broadway HTML5 backend against an isolated mock daemon
+```
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

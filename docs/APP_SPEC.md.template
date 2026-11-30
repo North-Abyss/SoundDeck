@@ -1,0 +1,111 @@
+# {{APP_NAME}} — Application Specification & Architecture Blueprint (`APP_SPEC.md`)
+
+> **Product**: {{APP_NAME}}  
+> **Author**: {{AUTHOR_NAME}}  
+> **Target Audience**: Full-Stack Engineers, Mobile/Flutter Developers, AI Agents  
+> **Version**: 1.0.0 (Canonical Specification)  
+> **Last Updated**: {{DATE}}  
+
+---
+
+## 📑 Table of Contents
+1. [Executive Summary & Commercial Tiers](#1-executive-summary--commercial-tiers)
+2. [Universal Architecture Blueprint](#2-universal-architecture-blueprint)
+3. [Database Schema & Data Dictionary](#3-database-schema--data-dictionary)
+4. [Screen Catalog & User Flow Navigation](#4-screen-catalog--user-flow-navigation)
+5. [Domain Business Logic & Calculation Matrix](#5-domain-business-logic--calculation-matrix)
+6. [Hardware & Third-Party Integrations](#6-hardware--third-party-integrations)
+7. [Security, Tenant Isolation & Authentication](#7-security-tenant-isolation--authentication)
+8. [Deployment & Environment Topologies](#8-deployment--environment-topologies)
+
+---
+
+## 1. Executive Summary & Commercial Tiers
+
+### 1.1 Product Vision
+<!-- Describe the core value proposition and primary customer target -->
+
+### 1.2 Operating Tiers
+```text
+┌───────────────────────────────────┬────────────────────────────────────┐
+│      TIER A: STANDALONE PRODUCT   │        TIER B: MULTI-TENANT SAAS   │
+├───────────────────────────────────┼────────────────────────────────────┤
+│ • Dedicated local instance/DB     │ • Shared multi-tenant cloud hub    │
+│ • Local host / Docker container   │ • Row-level tenant_id isolation    │
+│ • One-time license + annual AMC   │ • Recurring subscription (MRR)     │
+│ • Full customer data sovereignty  │ • Frictionless cloud on-boarding   │
+└───────────────────────────────────┴────────────────────────────────────┘
+```
+
+---
+
+## 2. Universal Architecture Blueprint
+
+```mermaid
+graph TD
+    Client["Client UI (Web SPA / Mobile / Desktop)"]
+    API["API Gateway / Backend Service"]
+    DB[("Primary Database")]
+    Cache[("Cache / State Store")]
+    Ext["External Integrations / POS"]
+
+    Client <-->|HTTPS / REST / SSE| API
+    API <--> DB
+    API <--> Cache
+    Client <--> Ext
+```
+
+---
+
+## 3. Database Schema & Data Dictionary
+
+| Collection / Table | Purpose | Primary Fields | Tenant Scoped |
+|---|---|---|---|
+| `users` | Authenticated operators | `id, email, role, tenant_id` | Yes |
+| `tenants` | Customer business profile | `id, name, tier, active` | N/A |
+| `entities` | Core business entity | `id, tenant_id, title, status` | Yes |
+
+---
+
+## 4. Screen Catalog & User Flow Navigation
+
+| Route / Screen | Access Role | Description |
+|---|---|---|
+| `/dashboard` | All authenticated | Real-time metric KPI overview |
+| `/inventory` | Manager, Staff | Entity CRUD and inventory tracking |
+| `/settings` | Admin | System configuration and API credentials |
+
+---
+
+## 5. Domain Business Logic & Calculation Matrix
+
+<!-- Detail pricing rules, tax computations, discount hierarchies, and state machines -->
+```text
+State Transitions:
+[DRAFT] ──(Submit)──► [PENDING] ──(Approve)──► [ACTIVE] ──(Close)──► [ARCHIVED]
+```
+
+---
+
+## 6. Hardware & Third-Party Integrations
+
+- **Thermal Printing:** 80mm ESC/POS USB or network receipt generation.
+- **Scanning:** USB HID Barcode / QR / RFID input stream handling.
+- **Payment Gateways:** Webhook and signature verification protocol.
+
+---
+
+## 7. Security, Tenant Isolation & Authentication
+
+1. **Row-Level Security:** Every query without exception must include `tenant_id == @request.auth.tenant_id`.
+2. **Secret Separation:** Secrets reside strictly in `.env`, never compiled into client bundles.
+3. **Audit Logging:** Destructive or financial mutations must create an immutable entry in the audit log.
+
+---
+
+## 8. Deployment & Environment Topologies
+
+Refer to `src/ARCHITECTURE.md §10` and `scripts/deployment/`:
+- **Local Dev:** `./run.sh --dev`
+- **Static Showcase:** `./run.sh --deploy pages`
+- **Production Server:** `./run.sh --deploy server` or Docker Compose via `config/docker/`

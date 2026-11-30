@@ -1,0 +1,30 @@
+# ==============================================================================
+# config/docker/Dockerfile.web.template
+# Multi-stage Web Production Dockerfile
+# ==============================================================================
+
+# Stage 1: Build Web SPA
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+# Cache dependencies
+COPY package*.json pnpm-lock.yaml* yarn.lock* ./
+RUN npm ci --prefer-offline 2>/dev/null || npm install
+
+# Build static assets
+COPY . .
+RUN npm run build
+
+# Stage 2: Minimal Production Web Server (Nginx)
+FROM nginx:alpine-slim
+WORKDIR /usr/share/nginx/html
+
+# Clean default assets and copy compiled build
+RUN rm -rf ./*
+COPY --from=builder /app/dist .
+
+# Non-root unprivileged execution
+USER nginx
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

@@ -1,0 +1,85 @@
+# ==============================================================================
+# .cursorignore — AI Agent Context Shielding Configuration
+# Strips massive token sinks, lockfiles, compiled bundles, and transient logs
+# from Cursor Composer, Windsurf, and AI workspace indexing.
+# ==============================================================================
+
+# --- Secrets & Environment (Security First) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+service_account.json
+
+# --- Dependency Lockfiles (Token Waste Prevention) ---
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+Cargo.lock
+poetry.lock
+Pipfile.lock
+composer.lock
+
+# --- Dependencies & Package Trees ---
+node_modules/
+jspm_packages/
+bower_components/
+vendor/
+
+# --- Compiled Builds & Distribution ---
+dist/
+build/
+out/
+.output/
+.next/
+.nuxt/
+target/
+bin/
+obj/
+HMS-dist/
+*-dist/
+
+# --- Python & Language Caches ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# --- Transient Workspaces, Audit Dumps & MCP Scaffolding ---
+workspace/audit/
+workspace/docs/
+workspace/tmp/
+workspace/archive/
+workspace/repos/
+docs/archive/
+*.log
+.playwright-mcp/
+coverage/
+.nyc_output/
+
+# --- Databases & Binary Data ---
+*.sqlite
+*.sqlite3
+*.db
+*.bin
+pb_data/
+workspace/pb_data/
+
+# --- Heavy Media & Archives ---
+*.mp4
+*.webm
+*.zip
+*.tar.gz
+*.iso
+*.AppImage
+*.deb
+*.exe
+*.msi
+*.dmg

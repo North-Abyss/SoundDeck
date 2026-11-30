@@ -1,0 +1,27 @@
+# ==============================================================================
+# GitHub CODEOWNERS Template — {{PROJECT_NAME}}
+# Rename or copy to `.github/CODEOWNERS` and replace placeholder @handles.
+# Pairs with GitHub Branch Rulesets -> "Require review from Code Owners".
+# ==============================================================================
+
+# Global default reviewers (Maintainers / Team Leads)
+*                               @{{OWNER_TEAM_LEAD}}
+
+# Governance, CI/CD, Scripts & Security Gates (Lead / DevOps only)
+AGENTS.md                       @{{OWNER_TEAM_LEAD}}
+.agents/                        @{{OWNER_TEAM_LEAD}}
+.github/                        @{{OWNER_TEAM_LEAD}} @{{OWNER_DEVOPS}}
+config/                         @{{OWNER_DEVOPS}}
+scripts/                        @{{OWNER_DEVOPS}}
+packaging/                      @{{OWNER_DEVOPS}}
+
+# Layered Application Ownership (Clean Architecture)
+/src/frontend/                  @{{OWNER_FRONTEND}}
+/src/themes/                    @{{OWNER_FRONTEND}}
+/src/backend/                   @{{OWNER_BACKEND}}
+/src/database/                  @{{OWNER_BACKEND}}
+/src/integrations/              @{{OWNER_BACKEND}}
+/src/shared/                    @{{OWNER_BACKEND}} @{{OWNER_FRONTEND}}
+
+# Documentation & Team Guides
+/docs/                          @{{OWNER_DOCS}}

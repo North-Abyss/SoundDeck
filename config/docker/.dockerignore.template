@@ -1,0 +1,54 @@
+# ==============================================================================
+# Docker Anti-Leak Ignore Template
+# Prevents agent governance, secrets, and dev-only files from leaking into images.
+# Copy to project root as `.dockerignore` and customize for your stack.
+# ==============================================================================
+
+# Agent governance & AI context (never ship to containers)
+AGENTS.md
+.agents/
+specs/
+workspace/
+log.md
+agent-memory.md
+agent-rules.md
+
+# Scripts & CI (build offloaded; never needed in runtime image)
+scripts/
+config/ci/
+config/mcp/
+
+# Tests & git hooks (dev-only)
+tests/
+.githooks/
+.github/
+
+# IDE & editor configs
+.zed/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git internals
+.git/
+.gitignore
+
+# Environment secrets (use Docker secrets or env injection)
+.env
+.env.*
+!.env.example
+
+# Build artifacts (use multi-stage builds instead)
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.vite/
+
+# Packaging harnesses (desktop compilation is separate)
+packaging/
+
+# Workspace scratch (always git-ignored, never ship)
+workspace/

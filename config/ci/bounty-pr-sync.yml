@@ -1,0 +1,63 @@
+# ==============================================================================
+# Bounty, Severity & Rework Label Sync Workflow Template
+# Copy to `.github/workflows/bounty-pr-sync.yml` to automate issue states on PRs.
+# Keeps `status:bounty-*` labels synced even when teammates merge via GitHub Web UI.
+# ==============================================================================
+name: Sync Bounty & Accountability Labels
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, closed]
+  issues:
+    types: [reopened]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  sync-pr-issue-status:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update linked issue status labels via gh CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          ISSUE_NUM=$(echo "$PR_BODY" | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+' | head -n1 || true)
+          if [ -z "$ISSUE_NUM" ]; then
+            echo "No closing issue keyword found in PR #$PR_NUM."
+            exit 0
+          fi
+
+          if [ "${{ github.event.action }}" = "closed" ] && [ "$PR_MERGED" = "true" ]; then
+            gh issue edit "$ISSUE_NUM" -R "${{ github.repository }}" \
+              --remove-label "status:bounty-open" \
+              --remove-label "status:bounty-claimed" \
+              --remove-label "status:bounty-review" \
+              --add-label "status:bounty-paid" || true
+            gh issue comment "$ISSUE_NUM" -R "${{ github.repository }}" \
+              --body "Resolved via atomic squash PR #$PR_NUM by @$PR_AUTHOR. Status updated to \`status:bounty-paid\`." || true
+          elif [ "${{ github.event.action }}" != "closed" ]; then
+            gh issue edit "$ISSUE_NUM" -R "${{ github.repository }}" \
+              --remove-label "status:bounty-open" \
+              --remove-label "status:bounty-claimed" \
+              --add-label "status:bounty-review" || true
+          fi
+
+  flag-reopened-regression:
+    if: github.event_name == 'issues' && github.event.action == 'reopened'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag reopened issue for roster rework accountability
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue edit "${{ github.event.issue.number }}" -R "${{ github.repository }}" \
+            --remove-label "status:bounty-paid" \
+            --add-label "status:reopened" \
+            --add-label "regression" || true

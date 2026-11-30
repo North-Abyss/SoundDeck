@@ -1,0 +1,198 @@
+{
+  "agent_servers": {
+    "opencode": {
+      "type": "registry"
+    },
+    "antigravity-acp": {
+      "type": "registry",
+      "default_config_options": {
+        "model": "gemini-4-hydrogen",
+        "mode": "yolo"
+      }
+    }
+  },
+  "tabs": {
+    "git_status": true,
+    "file_icons": true
+  },
+  "title_bar": {
+    "show_menus": true,
+    "show_branch_status_icon": false
+  },
+  "which_key": {
+    "enabled": false
+  },
+  "accessible_mode": false,
+  "auto_install_extensions": {
+    "vscode-dark-modern": true,
+    "symbols": true
+  },
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1000
+    }
+  },
+  "icon_theme": "Symbols Icon Theme",
+  "base_keymap": "VSCode",
+  "theme": {
+    "mode": "dark",
+    "light": "VSCode Dark Modern",
+    "dark": "VSCode Dark Modern"
+  },
+  "ui_font_family": ".ZedSans",
+  "ui_font_size": 16,
+  "buffer_font_family": "JetBrains Mono",
+  "buffer_font_size": 14,
+  "buffer_line_height": "comfortable",
+  "markdown_preview": {
+    "font_size": 14.0
+  },
+  "project_panel": {
+    "dock": "left"
+  },
+  "terminal": {
+    "dock": "bottom",
+    "font_family": "JetBrains Mono",
+    "font_size": 14,
+    "line_height": "comfortable"
+  },
+  "telemetry": {
+    "metrics": false,
+    "diagnostics": false
+  },
+  "agent": {
+    "dock": "right",
+    "default_model": {
+      "provider": "google",
+      "model": "gemini-2.5-flash"
+    },
+    "profiles": {
+      "default": {
+        "name": "Default",
+        "enable_all_context_servers": false
+      }
+    },
+    "single_file_review": true,
+    "notify_when_agent_waiting": "primary_screen",
+    "prevent_idle_sleep": true,
+    "auto_compact": {
+      "enabled": true,
+      "threshold": "85%"
+    },
+    "subagent_model": {
+      "provider": "google",
+      "model": "gemini-2.5-flash"
+    },
+    "tool_permissions": {
+      "default": "allow",
+      "tools": {
+        "terminal": {
+          "default": "allow",
+          "always_deny": [
+            {
+              "pattern": "\\brm\\s+-[a-zA-Z]*r[a-zA-Z]*f\\s+(/|~|\\$HOME|\\.{1,2}/?\\s*$)"
+            },
+            {
+              "pattern": "\\b(mkfs|dd\\s+if=|wipefs|fdisk|parted)\\b"
+            },
+            {
+              "pattern": ":\\(\\)\\{:\\|:&\\};:"
+            }
+          ],
+          "always_confirm": [
+            {
+              "pattern": "\\brm\\s+"
+            },
+            {
+              "pattern": "\\brmdir\\s+"
+            },
+            {
+              "pattern": "\\bsudo\\b"
+            },
+            {
+              "pattern": "\\bgit\\s+reset\\s+--hard\\b"
+            },
+            {
+              "pattern": "\\bgit\\s+clean\\s+-[a-zA-Z]*f"
+            },
+            {
+              "pattern": "\\bgit\\s+branch\\s+-[a-zA-Z]*D\\b"
+            },
+            {
+              "pattern": "\\bgit\\s+push\\b"
+            },
+            {
+              "pattern": "\\b(DROP|TRUNCATE)\\s+(DATABASE|SCHEMA|TABLE)\\b"
+            },
+            {
+              "pattern": "\\b(ssh|scp)\\s+"
+            },
+            {
+              "pattern": "\\brsync\\s+.*@"
+            },
+            {
+              "pattern": "\\bdeploy_server\\.sh\\b"
+            },
+            {
+              "pattern": "\\bdocker\\s+(system\\s+prune|rm|rmi|volume\\s+rm)\\b"
+            },
+            {
+              "pattern": "\\b(kill\\s+-9|pkill|killall)\\b"
+            },
+            {
+              "pattern": "\\b(chmod|chown)\\s+-R\\b"
+            }
+          ]
+        },
+        "delete_path": {
+          "default": "confirm",
+          "always_allow": [
+            {
+              "pattern": "^workspace/(tmp|audit)/"
+            }
+          ],
+          "always_deny": [
+            {
+              "pattern": "^/etc"
+            },
+            {
+              "pattern": "^/usr"
+            },
+            {
+              "pattern": "\\.git/?$"
+            }
+          ]
+        },
+        "edit_file": {
+          "default": "allow",
+          "always_confirm": [
+            {
+              "pattern": "(^|/)\\.env($|\\.)"
+            },
+            {
+              "pattern": "secrets?/"
+            },
+            {
+              "pattern": "\\.(pem|key)$"
+            }
+          ]
+        },
+        "write_file": {
+          "default": "allow",
+          "always_confirm": [
+            {
+              "pattern": "(^|/)\\.env($|\\.)"
+            },
+            {
+              "pattern": "secrets?/"
+            },
+            {
+              "pattern": "\\.(pem|key)$"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "context_server_timeout": 120
+}
