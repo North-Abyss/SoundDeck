@@ -9,7 +9,7 @@
 #ifndef SOUNDDECK_SHARED_CONSTANTS_H
 #define SOUNDDECK_SHARED_CONSTANTS_H
 
-#define SD_VERSION_STRING        "0.1.0"
+#define SD_VERSION_STRING        "1.0.0"
 
 /* PipeWire media classes and internal node filters */
 #define SD_PW_CLASS_SINK         "Audio/Sink"

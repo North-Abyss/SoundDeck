@@ -49,11 +49,32 @@ sudo apt install build-essential cmake pkg-config libgtk-3-dev pipewire-bin wire
 ./run.sh --dev      # Start sounddeckd + launch GTK3 UI
 ```
 
-### Build & Install `.deb` Package
+### Build & Install `.deb` / Portable `.tar.gz`
 ```bash
 ./run.sh --package linux
-sudo apt install ./dist/sounddeck_0.1.0_amd64.deb
+sudo apt install ./dist/sounddeck_1.0.0_amd64.deb
 ```
+
+Pre-built **`.deb`**, **`.rpm`**, and **`.tar.gz`** archives are also published on [GitHub Releases](https://github.com/North-Abyss/SoundDeck/releases).
+
+---
+
+## Linux Distro & Desktop Compatibility
+
+SoundDeck works on any Linux distribution running **PipeWire + WirePlumber + `pipewire-pulse`**:
+
+| Distribution | Package / Install Method | Status |
+| :--- | :--- | :--- |
+| **Ubuntu 22.10+ / Debian 12+ / Pop!_OS / Mint 22+** | `.deb` package (`sudo apt install ./sounddeck_*.deb`) | Supported |
+| **Fedora 36+ / RHEL / openSUSE Tumbleweed** | `.rpm` package (`sudo dnf install ./sounddeck-*.rpm`) | Supported |
+| **Arch / Manjaro / EndeavourOS / Void / NixOS** | Portable `.tar.gz` or `cmake -B build && cmake --build build` | Supported |
+| **Older PulseAudio-only distros (Ubuntu 20.04, Debian 11)** | Missing `pw-dump`, `wpctl`, `pw-loopback` | Not supported |
+
+### Desktop Environments (Wayland & X11)
+- **GNOME / Ubuntu (Yaru / Adwaita):** Inherits your active light or dark GTK3 theme natively.
+- **KDE Plasma:** Automatically styled by `breeze-gtk` (Wayland & X11).
+- **XFCE, Cinnamon, MATE, Budgie, LXQt:** Full native GTK3 integration.
+- **Sway, Hyprland, i3, COSMIC:** Runs cleanly on Wayland/XWayland, and the `sounddeck` CLI works headless with zero GUI dependencies.
 
 ---
 

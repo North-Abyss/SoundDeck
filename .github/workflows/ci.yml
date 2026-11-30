@@ -1,0 +1,42 @@
+name: SoundDeck CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build, GTK3, and Broadway test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            pkg-config \
+            libgtk-3-dev \
+            libgtk-3-bin \
+            python3
+
+      - name: Run unit tests
+        run: ./run.sh --test
+
+      - name: Build Release binaries
+        run: ./run.sh --build
+
+      - name: Build .deb and .tar.gz packages
+        run: ./run.sh --package linux
+
+      - name: Run Broadway UI E2E smoke check
+        run: ./scripts/dev/verify_ui.sh
+
+      - name: Run PT governance & strict code rules audit
+        run: |
+          ./run.sh --audit
+          python3 scripts/dev/verify_code_rules.py --src src/ --strict

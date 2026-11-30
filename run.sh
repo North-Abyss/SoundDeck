@@ -147,13 +147,13 @@ detect_and_run() {
                 mkdir -p dist
                 cmake -B build -DCMAKE_BUILD_TYPE=Release
                 cmake --build build -j"$(nproc)"
-                (cd build && cpack -G DEB)
-                cp -f build/*.deb dist/ 2>/dev/null || true
+                (cd build && cpack -G DEB && cpack -G TGZ)
+                cp -f build/*.deb build/*.tar.gz dist/ 2>/dev/null || true
                 if command -v rpmbuild >/dev/null 2>&1; then
                     (cd build && cpack -G RPM)
                     cp -f build/*.rpm dist/ 2>/dev/null || true
                 else
-                    echo -e "${YELLOW}Notice: rpmbuild not installed; generated .deb only (.rpm available in CI or after 'sudo apt install rpm').${NC}"
+                    echo -e "${YELLOW}Notice: rpmbuild not installed locally; generated .deb & .tar.gz (.rpm built automatically in GitHub Actions).${NC}"
                 fi
                 echo -e "${GREEN}✔ Linux package ready in dist/${NC}"
                 return 0
