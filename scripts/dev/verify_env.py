@@ -17,7 +17,6 @@ and canonical template definitions.
 import os
 import re
 import sys
-from typing import List, Optional, Set, Tuple
 
 DEFAULT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 
@@ -29,7 +28,7 @@ BOLD = "\033[1m"
 RESET = "\033[0m"
 
 
-def parse_env_keys(filepath: str) -> Set[str]:
+def parse_env_keys(filepath: str) -> set[str]:
     """
     [WHAT]
     Extracts all variable key names from an environment file.
@@ -37,11 +36,11 @@ def parse_env_keys(filepath: str) -> Set[str]:
     [WHY]
     Ignores comments (#) and blank lines cleanly.
     """
-    keys: Set[str] = set()
+    keys: set[str] = set()
     if not os.path.isfile(filepath):
         return keys
 
-    with open(filepath, "r", encoding="utf-8") as f:
+    with open(filepath, encoding="utf-8") as f:
         for raw_line in f:
             line = raw_line.strip()
             if not line or line.startswith("#"):
@@ -52,7 +51,7 @@ def parse_env_keys(filepath: str) -> Set[str]:
     return keys
 
 
-def _resolve_example_file(root_dir: str, example_file: Optional[str]) -> str:
+def _resolve_example_file(root_dir: str, example_file: str | None) -> str:
     """Resolves the canonical .env.example template file path."""
     if example_file is not None:
         return example_file
@@ -63,10 +62,10 @@ def _resolve_example_file(root_dir: str, example_file: Optional[str]) -> str:
 
 def run_env_audit(
     root_dir: str = DEFAULT_ROOT,
-    env_file: Optional[str] = None,
-    example_file: Optional[str] = None,
+    env_file: str | None = None,
+    example_file: str | None = None,
     strict: bool = False,
-) -> Tuple[bool, List[str], List[str]]:
+) -> tuple[bool, list[str], list[str]]:
     """
     [WHAT]
     Compares keys defined in the active .env against the template .env.example.
@@ -76,13 +75,19 @@ def run_env_audit(
     """
     resolved_env = env_file or os.path.join(root_dir, ".env")
     resolved_example = _resolve_example_file(root_dir, example_file)
-    errors: List[str] = []
-    warnings: List[str] = []
+    errors: list[str] = []
+    warnings: list[str] = []
 
     if not os.path.isfile(resolved_example):
         return False, [f"Example environment template missing: {resolved_example}"], warnings
     if not os.path.isfile(resolved_env):
-        return True, errors, [f"No active environment file found at {resolved_env} (Run ./run.sh to initialize from template)"]
+        return (
+            True,
+            errors,
+            [
+                f"No active environment file found at {resolved_env} (Run ./run.sh to initialize from template)"
+            ],
+        )
 
     example_keys = parse_env_keys(resolved_example)
     actual_keys = parse_env_keys(resolved_env)
@@ -93,12 +98,14 @@ def run_env_audit(
         msg = f"Missing required environment key(s) in {os.path.basename(resolved_env)}: {', '.join(sorted(missing_keys))}"
         (errors if strict else warnings).append(msg)
     if undeclared_keys:
-        warnings.append(f"Undeclared key(s) in {os.path.basename(resolved_env)} not documented in template: {', '.join(sorted(undeclared_keys))}")
+        warnings.append(
+            f"Undeclared key(s) in {os.path.basename(resolved_env)} not documented in template: {', '.join(sorted(undeclared_keys))}"
+        )
 
     return len(errors) == 0, errors, warnings
 
 
-def _extract_flag_value(args: List[str], flag: str) -> Optional[str]:
+def _extract_flag_value(args: list[str], flag: str) -> str | None:
     """Reads an optional --flag <path> argument from CLI argv."""
     if flag in args:
         idx = args.index(flag)
@@ -113,7 +120,9 @@ def main() -> None:
     if "-h" in args or "--help" in args:
         print(f"{BOLD}verify_env.py{RESET} - Environment Variable Parity Auditor")
         print("\nUsage: python3 scripts/dev/verify_env.py [options]")
-        print("\nOptions:\n  --env <file>       Override active .env file path\n  --example <file>   Override .env.example file path\n  --strict           Treat missing keys as fatal errors (exit code 1)\n  -h, --help         Show this help dialog\n")
+        print(
+            "\nOptions:\n  --env <file>       Override active .env file path\n  --example <file>   Override .env.example file path\n  --strict           Treat missing keys as fatal errors (exit code 1)\n  -h, --help         Show this help dialog\n"
+        )
         sys.exit(0)
 
     env_path = _extract_flag_value(args, "--env")

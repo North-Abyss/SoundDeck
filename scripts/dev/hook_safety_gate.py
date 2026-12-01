@@ -17,7 +17,7 @@ for Antigravity-ACP (where ExternalPreToolCallDecideHook only enforces "deny").
 import json
 import re
 import sys
-from typing import Any, Dict
+from typing import Any
 
 # High-risk destructive command patterns (ordered with specific rm -rf message first)
 DESTRUCTIVE_PATTERNS = [
@@ -193,7 +193,7 @@ def _strip_non_executable_payloads(cmd: str) -> str:
     return "".join(out)
 
 
-def evaluate_hook(payload: Dict[str, Any], *, acp_deny: bool = False) -> Dict[str, Any]:
+def evaluate_hook(payload: dict[str, Any], *, acp_deny: bool = False) -> dict[str, Any]:
     """
     [WHAT]
     Evaluates an Antigravity PreToolUse hook payload.
@@ -262,7 +262,7 @@ def main():
         payload = json.loads(input_data)
         result = evaluate_hook(payload, acp_deny=acp_deny)
         print(json.dumps(result))
-    except Exception as err:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as err:
         # Fallback to allow if stdin was malformed so we do not hard crash agent loop
         print(json.dumps({"decision": "allow", "reason": f"Hook fallback: {err}"}))
         sys.exit(0)

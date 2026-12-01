@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en" data-theme="mono-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Routing &amp; Multi-Output Sync — SoundDeck Docs</title>
+    <meta name="description" content="Per-app routing, Ctrl 5% sliders, echo-free 0–500 ms Bluetooth delay synchronization, grid color coding, and notification ducking guard." />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090b' stroke='%23ffffff' stroke-opacity='.25' stroke-width='2'/%3E%3Crect x='15' y='24' width='7' height='16' rx='2' fill='%23ffffff'/%3E%3Crect x='28.5' y='14' width='7' height='36' rx='2' fill='%23ffffff'/%3E%3Crect x='42' y='20' width='7' height='24' rx='2' fill='%23a1a1aa'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button id="menu-toggle" class="menu-btn" type="button" aria-label="Toggle documentation menu" aria-expanded="false" aria-controls="docs-sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <a class="brand" href="index.html">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="9" width="4" height="6" rx="1" />
+                <rect x="10" y="4" width="4" height="16" rx="1" />
+                <rect x="17" y="7" width="4" height="10" rx="1" opacity="0.6" />
+              </svg>
+            </span>
+            <span>SoundDeck</span>
+          </a>
+          <nav class="topnav" aria-label="Primary Documentation">
+            <a href="index.html">Overview</a>
+            <a href="install.html">Install &amp; Tray</a>
+            <a class="active" href="routing.html">Routing &amp; Sync</a>
+            <a href="cli.html">CLI &amp; JSON-RPC</a>
+            <a href="distros.html">Distros &amp; Help</a>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <a class="ver-pill mono" href="https://github.com/North-Abyss/SoundDeck/releases/latest" target="_blank" rel="noopener">v1.1.0</a>
+          <a class="gh-pill" href="https://github.com/North-Abyss/SoundDeck" target="_blank" rel="noopener"><span>GitHub</span></a>
+          <div class="theme-toggle" role="group" aria-label="Color Mode">
+            <button id="btn-light" class="theme-btn" type="button" title="Light Mono" aria-label="Light Mono">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+            </button>
+            <button id="btn-dark" class="theme-btn active" type="button" title="Dark Mono" aria-label="Dark Mono">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+    <div class="shell">
+      <aside id="docs-sidebar" class="sidebar" aria-label="Documentation Navigation">
+        <div class="sidebar-group">
+          <p class="sidebar-label">Documentation</p>
+          <a class="side-link" href="index.html"><span>Overview</span><span class="side-badge mono">01</span></a>
+          <a class="side-link" href="install.html"><span>Install &amp; Tray</span><span class="side-badge mono">02</span></a>
+          <a class="side-link active" href="routing.html"><span>Routing &amp; Sync</span><span class="side-badge mono">03</span></a>
+          <a class="side-link" href="cli.html"><span>CLI &amp; JSON-RPC</span><span class="side-badge mono">04</span></a>
+          <a class="side-link" href="distros.html"><span>Distros &amp; Help</span><span class="side-badge mono">05</span></a>
+        </div>
+
+        <div class="sidebar-group">
+          <p class="sidebar-label">On This Page</p>
+          <a class="side-link" href="#tab-routing"><span>Apps &amp; Routing</span></a>
+          <a class="side-link" href="#tab-multi"><span>Multi-Output Delay Sync</span></a>
+          <a class="side-link" href="#tab-profiles"><span>Profiles &amp; Ducking Guard</span></a>
+        </div>
+      </aside>
+
+      <main class="main-pane">
+        <span class="eyebrow mono">Docs / 03 &middot; Core Audio Workflows</span>
+        <h1 class="page-title">Audio Routing, Multi-Output Delay &amp; Profiles</h1>
+        <p class="lead">
+          SoundDeck organizes daily PipeWire control into three clean tabs while letting <code>qpwgraph</code> inspect and co-manage every virtual node and link transparently.
+        </p>
+
+        <section id="tab-routing" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Tab 1 &middot; Apps, Devices &amp; Loopback Routing</h2>
+              <p>Fast output reassignment without unplugging cables or resetting browser tabs.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items: start;">
+            <div class="panel">
+              <ul style="margin: 0; padding-left: 1.15rem; display: grid; gap: 0.65rem; color: var(--text-secondary);">
+                <li><strong>Per-App Output Selector:</strong> Switch any active playback stream (Firefox, mpv, Spotify, Chromium) between speakers or <code>sounddeck_multi_out</code>.</li>
+                <li><strong>Precision Volume Sliders (0–150%):</strong> Smooth 1% drags with gentle detents at <code>100%</code> and <code>150%</code>, plus <code>Ctrl + Drag/Scroll</code> for exact <strong>5%</strong> multiples.</li>
+                <li><strong>Collapsible Device Drawers:</strong> Fold or expand <em>Outputs</em> and <em>Microphones &amp; Inputs</em> to keep small screens uncluttered.</li>
+                <li><strong>Loopback Feedback:</strong> Route mic inputs (<code>pactl load-module module-loopback</code>) or playback apps (<code>pw-link</code> by port ID) to monitor sinks cleanly.</li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="assets/sounddeck-routing.png" alt="Tab 1 Apps and Routing view" />
+              <figcaption>Live playback sliders, mute switches, and collapsible drawers in Tab 1.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="tab-multi" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Tab 2 &middot; Echo-Free Multi-Output Sync</h2>
+              <p>Hold faster wired speakers back by 0–500 ms so Bluetooth headphones play in phase.</p>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-bottom: 1rem;">
+            <div class="panel-header">
+              <h3 class="panel-title">Interactive Bluetooth Offset Generator</h3>
+              <span id="bt-delay-readout" class="tag-chip mono">220 ms</span>
+            </div>
+            <div class="control-grid">
+              <div class="field">
+                <label for="bt-delay-range">Wired Speaker Delay Compensation (0–500 ms, Ctrl snaps 25 ms in UI)</label>
+                <input id="bt-delay-range" type="range" min="0" max="500" step="10" value="220" />
+              </div>
+            </div>
+            <div class="cmd-box" style="margin-top: 0.85rem;">
+              <code id="bt-delay-cmd">sounddeck multi alsa_output.pci-0000_00_1f.3.analog-stereo:220 bluez_output.41:42:A1:23:DE:57:0</code>
+              <button class="copy-btn" type="button" data-copy-target="bt-delay-cmd">Copy</button>
+            </div>
+            <p class="cmd-hint">Typical Bluetooth A2DP SBC/AAC headsets need <strong>180–260 ms</strong> of compensation on wired laptop/desktop speakers; aptX LL needs <strong>40–80 ms</strong>.</p>
+          </div>
+
+          <div class="grid-2" style="align-items: start;">
+            <figure class="shot-frame">
+              <img src="assets/sounddeck-multi.png" alt="Tab 2 Multi-Output delay sync controls" />
+              <figcaption>Per-speaker delay sliders inside Tab 2 drive live <code>pw-loopback --delay</code> workers.</figcaption>
+            </figure>
+            <div class="panel">
+              <h3 class="panel-title" style="margin-bottom: 0.65rem;">How Clean Teardown Works</h3>
+              <p class="cmd-hint" style="margin-top: 0;">
+                Enabling Multi-Output spawns a virtual <code>sounddeck_multi_out</code> sink via <code>module-null-sink</code> and launches one <code>pw-loopback --capture-props '{"stream.capture.sink":true}'</code> worker per speaker.
+              </p>
+              <p class="cmd-hint">
+                When you disable Multi-Output (or stop <code>sounddeckd</code>), active playback streams are automatically restored to your previous default sink and all virtual null-sinks/workers are torn down cleanly.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="tab-profiles" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Tab 3 &middot; Grid Layout, Color Coding &amp; BT Auto-Apply</h2>
+              <p>Persisted atomically in <code>~/.config/sounddeck/profiles.json</code>.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items: start;">
+            <div class="panel">
+              <ul style="margin: 0; padding-left: 1.15rem; display: grid; gap: 0.65rem; color: var(--text-secondary);">
+                <li><strong>List vs Compact Grid View:</strong> Switch anytime between full rows or <code>GtkFlowBox</code> vertical cards with tinted or accent borders.</li>
+                <li><strong>Assignable Device Colors:</strong> Tag Wired, Bluetooth, Multi-Output, and Mics with Calendar color indicators inherited by active app cards.</li>
+                <li><strong>Prevent Notification Ducking:</strong> One toggle sets <code>wpctl settings linking.role-based.duck-level 1.0</code> so alerts stop lowering music volume.</li>
+                <li><strong>Bluetooth Scene Precedence:</strong> Auto-apply profiles trigger immediately when a matched Bluetooth device connects, taking precedence over fallback speaker priority.</li>
+              </ul>
+            </div>
+            <figure class="shot-frame">
+              <img src="assets/sounddeck-profiles.png" alt="Tab 3 Layout, Color Coding and Profiles" />
+              <figcaption>Priority order, saved scene profiles, layout switch, and notification ducking control.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Page Navigation">
+          <a class="card-link" href="install.html">
+            <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">&larr; Previous Page</span>
+            <strong>02. Installation &amp; Top-Bar Tray</strong>
+          </a>
+          <a class="card-link" href="cli.html">
+            <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">Next Page &rarr;</span>
+            <strong>04. CLI &amp; JSON-RPC Reference</strong>
+          </a>
+        </nav>
+      </main>
+
+      <aside class="toc-rail" aria-label="Page Outline">
+        <div class="toc-list">
+          <p class="sidebar-label" style="margin: 0 0 0.35rem 0;">On This Page</p>
+          <a href="#tab-routing">Apps &amp; Routing</a>
+          <a href="#tab-multi">Multi-Output Delay Sync</a>
+          <a href="#tab-profiles">Profiles &amp; Ducking</a>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span><strong>SoundDeck v1.1.0</strong> &middot; Audio Routing &amp; Sync Guide</span>
+        <span class="mono"><a href="index.html">Overview</a> &middot; <a href="install.html">Install</a> &middot; <a href="cli.html">CLI</a> &middot; <a href="distros.html">Distros</a></span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

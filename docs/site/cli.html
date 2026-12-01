@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en" data-theme="mono-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CLI &amp; JSON-RPC Reference — SoundDeck Docs</title>
+    <meta
+      name="description"
+      content="Complete terminal CLI reference for sounddeck, sounddeck-ui flags, line-delimited Unix socket JSON-RPC protocol, and profiles.json schema."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090b' stroke='%23ffffff' stroke-opacity='.25' stroke-width='2'/%3E%3Crect x='15' y='24' width='7' height='16' rx='2' fill='%23ffffff'/%3E%3Crect x='28.5' y='14' width='7' height='36' rx='2' fill='%23ffffff'/%3E%3Crect x='42' y='20' width='7' height='24' rx='2' fill='%23a1a1aa'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button
+            id="menu-toggle"
+            class="menu-btn"
+            type="button"
+            aria-label="Toggle documentation menu"
+            aria-expanded="false"
+            aria-controls="docs-sidebar"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <a class="brand" href="index.html">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="3" y="9" width="4" height="6" rx="1" />
+                <rect x="10" y="4" width="4" height="16" rx="1" />
+                <rect x="17" y="7" width="4" height="10" rx="1" opacity="0.6" />
+              </svg>
+            </span>
+            <span>SoundDeck</span>
+          </a>
+          <nav class="topnav" aria-label="Primary Documentation">
+            <a href="index.html">Overview</a>
+            <a href="install.html">Install &amp; Tray</a>
+            <a href="routing.html">Routing &amp; Sync</a>
+            <a class="active" href="cli.html">CLI &amp; JSON-RPC</a>
+            <a href="distros.html">Distros &amp; Help</a>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <a class="ver-pill mono" href="https://github.com/North-Abyss/SoundDeck/releases/latest" target="_blank" rel="noopener">v1.1.0</a>
+          <a class="gh-pill" href="https://github.com/North-Abyss/SoundDeck" target="_blank" rel="noopener"><span>GitHub</span></a>
+          <div class="theme-toggle" role="group" aria-label="Color Mode">
+            <button id="btn-light" class="theme-btn" type="button" title="Light Mono" aria-label="Light Mono">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </button>
+            <button id="btn-dark" class="theme-btn active" type="button" title="Dark Mono" aria-label="Dark Mono">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+    <div class="shell">
+      <aside id="docs-sidebar" class="sidebar" aria-label="Documentation Navigation">
+        <div class="sidebar-group">
+          <p class="sidebar-label">Documentation</p>
+          <a class="side-link" href="index.html"><span>Overview</span><span class="side-badge mono">01</span></a>
+          <a class="side-link" href="install.html"><span>Install &amp; Tray</span><span class="side-badge mono">02</span></a>
+          <a class="side-link" href="routing.html"><span>Routing &amp; Sync</span><span class="side-badge mono">03</span></a>
+          <a class="side-link active" href="cli.html"><span>CLI &amp; JSON-RPC</span><span class="side-badge mono">04</span></a>
+          <a class="side-link" href="distros.html"><span>Distros &amp; Help</span><span class="side-badge mono">05</span></a>
+        </div>
+
+        <div class="sidebar-group">
+          <p class="sidebar-label">On This Page</p>
+          <a class="side-link" href="#cli-cheat"><span>Terminal CLI</span></a>
+          <a class="side-link" href="#binary-flags"><span>UI &amp; Daemon Flags</span></a>
+          <a class="side-link" href="#json-rpc"><span>Unix Socket JSON-RPC</span></a>
+          <a class="side-link" href="#profiles-schema"><span>profiles.json Schema</span></a>
+        </div>
+
+        <div class="side-quick-card">
+          <p>
+            <strong>Socket Auto-Start:</strong> Every <code>sounddeck</code> CLI command automatically starts <code>sounddeckd</code> if no listener exists at <code>$XDG_RUNTIME_DIR/sounddeck.sock</code>.
+          </p>
+          <a class="btn-mono-outline" style="width: 100%; padding: 0.45rem 0.8rem; font-size: 0.8rem" href="distros.html">Distro Matrix &rarr;</a>
+        </div>
+      </aside>
+
+      <main class="main-pane">
+        <span class="eyebrow mono">Docs / 04 &middot; CLI &amp; Socket Protocol</span>
+        <h1 class="page-title">CLI &amp; JSON-RPC Reference</h1>
+        <p class="lead">
+          Automate volumes, stream routing, multi-speaker delay offsets, and saved audio scenes from shell scripts, tiling window manager keybinds, or direct Unix socket calls.
+        </p>
+
+        <section id="cli-cheat" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2><code>sounddeck</code> Terminal Subcommands</h2>
+              <p>Zero GUI dependencies — works cleanly over SSH, Wayland compositors, or terminal hotkeys.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="pre-card">
+              <div class="pre-head">
+                <span class="mono">Daily Volume, Mute &amp; Stream Routing</span>
+                <button class="copy-btn" type="button" data-copy-target="cli-daily-code">Copy</button>
+              </div>
+              <pre><code id="cli-daily-code">sounddeck status
+sounddeck vol mpv 85
+sounddeck mute Firefox on
+sounddeck route mpv alsa_output.pci-0000_00_1f.3.analog-stereo
+sounddeck default bluez_output.41:42:A1:23:DE:57</code></pre>
+            </div>
+
+            <div class="pre-card">
+              <div class="pre-head">
+                <span class="mono">Multi-Output Delay, Profiles &amp; Priority</span>
+                <button class="copy-btn" type="button" data-copy-target="cli-scene-code">Copy</button>
+              </div>
+              <pre><code id="cli-scene-code">sounddeck multi alsa_output.pci-0000_00_1f.3.analog-stereo:220 bluez_output.41:42:A1:23:DE:57:0
+sounddeck multi off
+sounddeck profile list
+sounddeck profile save DualBT bluez_output.41:42:A1:23:DE:57
+sounddeck profile load DualBT
+sounddeck priority set bluez_output.41:42:A1:23:DE:57 alsa_output.pci-0000_00_1f.3.analog-stereo</code></pre>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="margin-top: 1rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Command</th>
+                  <th>Arguments</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>sounddeck status</code></td>
+                  <td>&mdash;</td>
+                  <td>Prints current default sink/source, Multi-Output status, device IDs, mute state, and active streams.</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck vol</code></td>
+                  <td><code>&lt;node_id|name&gt; &lt;0..150&gt;</code></td>
+                  <td>Sets sink, source, or app volume (<code>0–150%</code> or <code>0.0–1.5</code> scalar) via PipeWire ACL.</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck mute</code></td>
+                  <td><code>&lt;node_id|name&gt; &lt;on|off&gt;</code></td>
+                  <td>Toggles mute on a target device or playback stream (<code>on|1|true</code> or <code>off</code>).</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck route</code></td>
+                  <td><code>&lt;stream_id|app&gt; &lt;sink_name&gt;</code></td>
+                  <td>Moves an active playback stream onto the named sink (<code>wpctl</code>/PipeWire routing).</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck default</code></td>
+                  <td><code>&lt;sink_id|sink_name&gt;</code></td>
+                  <td>Switches the system default PipeWire audio output sink.</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck multi</code></td>
+                  <td><code>&lt;sink1:ms&gt; &lt;sink2:ms&gt; [...] | off</code></td>
+                  <td>Creates <code>sounddeck_multi_out</code> with per-speaker <code>0–500 ms</code> <code>pw-loopback</code> delay or tears it down.</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck profile</code></td>
+                  <td><code>list | save &lt;name&gt; [bt_sink] | load | delete</code></td>
+                  <td>Manages saved scenes in <code>~/.config/sounddeck/profiles.json</code> with optional BT auto-apply sink.</td>
+                </tr>
+                <tr>
+                  <td><code>sounddeck priority</code></td>
+                  <td><code>set &lt;sink1&gt; [sink2 ...] | apply</code></td>
+                  <td>Stores ranked speaker fallback list and switches to highest available hardware sink.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="binary-flags" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Desktop UI &amp; Daemon Binary Options</h2>
+              <p>Single-instance GLib application flags for launch scripts and desktop shortcuts.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title"><code>sounddeck-ui</code> Flags</h3>
+                <span class="tag-chip mono">GTK3 + SNI Tray</span>
+              </div>
+              <ul style="margin: 0; padding-left: 1.15rem; display: grid; gap: 0.55rem; color: var(--text-secondary);">
+                <li><code>--quick</code> &mdash; Opens compact Quick-Switch window (<code>430x380</code> default) for rapid output selection.</li>
+                <li><code>--background</code> &mdash; Starts hidden while holding the Top-Bar StatusNotifierItem menu active.</li>
+                <li><code>--quit</code> &mdash; Signals the running single-instance GTK tray process to exit cleanly.</li>
+                <li><code>--socket=&lt;path&gt;</code> &mdash; Connects to a custom daemon Unix socket path.</li>
+              </ul>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title"><code>sounddeckd</code> Environment</h3>
+                <span class="tag-chip mono">systemd --user</span>
+              </div>
+              <ul style="margin: 0; padding-left: 1.15rem; display: grid; gap: 0.55rem; color: var(--text-secondary);">
+                <li><code>$XDG_RUNTIME_DIR/sounddeck.sock</code> &mdash; Default IPC socket (fallback <code>/tmp/sounddeck-$UID.sock</code>).</li>
+                <li><code>$XDG_CONFIG_HOME/sounddeck/profiles.json</code> &mdash; Atomic configuration &amp; saved scene store.</li>
+                <li><code>pactl subscribe</code> &mdash; Event listener triggering hot-plug refresh &amp; BT auto-apply rules.</li>
+                <li>Clean Exit &mdash; <code>SIGINT</code>/<code>SIGTERM</code> restores previous default sink and removes virtual loopbacks.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="json-rpc" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Unix Socket Line-Delimited JSON-RPC</h2>
+              <p>Connect over <code>AF_UNIX</code> <code>SOCK_STREAM</code> and send one JSON object per newline (<code>\n</code>).</p>
+            </div>
+          </div>
+
+          <div class="pre-card" style="margin-bottom: 1rem;">
+            <div class="pre-head">
+              <span class="mono">Direct Socket Query Example (socat / python3)</span>
+              <button class="copy-btn" type="button" data-copy-target="rpc-example-code">Copy</button>
+            </div>
+            <pre><code id="rpc-example-code">printf '{"cmd":"snapshot"}\n' | socat - UNIX-CONNECT:"${XDG_RUNTIME_DIR}/sounddeck.sock"</code></pre>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><code>cmd</code></th>
+                  <th>Payload Fields</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>ping</code> / <code>seq</code></td>
+                  <td>&mdash;</td>
+                  <td>Liveness check (<code>pong</code>) or current monotonic <code>topology_seq</code> integer.</td>
+                </tr>
+                <tr>
+                  <td><code>snapshot</code></td>
+                  <td>&mdash;</td>
+                  <td>Refreshes PipeWire state and returns <code>devices</code>, <code>streams</code>, <code>combine</code>, <code>loopbacks</code>, and <code>config</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>set_volume</code></td>
+                  <td><code>node_id</code> or <code>target</code>, <code>volume</code></td>
+                  <td>Applies <code>0.0–1.5</code> scalar volume and updates cached snapshot state.</td>
+                </tr>
+                <tr>
+                  <td><code>set_mute</code></td>
+                  <td><code>node_id</code> or <code>target</code>, <code>muted</code> (bool)</td>
+                  <td>Updates mute state for hardware nodes or playback streams.</td>
+                </tr>
+                <tr>
+                  <td><code>set_default</code></td>
+                  <td><code>sink_name</code> or <code>node_id</code></td>
+                  <td>Calls <code>wpctl set-default</code> for the matched sink node.</td>
+                </tr>
+                <tr>
+                  <td><code>move_stream</code></td>
+                  <td><code>stream</code> or <code>node_id</code>, <code>target_sink</code></td>
+                  <td>Moves an active playback stream onto another hardware or virtual sink.</td>
+                </tr>
+                <tr>
+                  <td><code>loopback_add</code> / <code>loopback_remove</code></td>
+                  <td><code>is_stream</code>, <code>node_id</code>, <code>source_name</code>, <code>target_sink</code> / <code>route_id</code></td>
+                  <td>Creates or destroys per-port <code>pw-link</code> routes or <code>module-loopback</code> mic mirrors.</td>
+                </tr>
+                <tr>
+                  <td><code>multi_enable</code> / <code>multi_update_delay</code> / <code>multi_disable</code></td>
+                  <td><code>members: [{sink_name, delay_ms}]</code></td>
+                  <td>Manages <code>sounddeck_multi_out</code> null-sink and <code>pw-loopback --delay</code> workers.</td>
+                </tr>
+                <tr>
+                  <td><code>set_prefs</code></td>
+                  <td><code>ui_layout</code>, <code>card_style</code>, <code>color_device</code>, <code>color_value</code>, <code>prevent_ducking</code></td>
+                  <td>Persists UI appearance preferences and applies WirePlumber notification ducking setting.</td>
+                </tr>
+                <tr>
+                  <td><code>profile_save</code> / <code>profile_load</code> / <code>profile_delete</code></td>
+                  <td><code>name</code>, optional <code>auto_apply_bt_device</code></td>
+                  <td>Stores, applies, or removes named audio routing scenes in <code>profiles.json</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>priority_set</code> / <code>priority_apply</code></td>
+                  <td><code>priority_order: string[]</code></td>
+                  <td>Saves ordered fallback sinks or immediately switches to top connected sink.</td>
+                </tr>
+                <tr>
+                  <td><code>shutdown</code></td>
+                  <td>&mdash;</td>
+                  <td>Triggers clean daemon teardown (<code>sd_combine_disable</code> + loopback cleanup) and exit.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="profiles-schema" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2><code>~/.config/sounddeck/profiles.json</code> Format</h2>
+              <p>Written atomically via temp file + <code>rename()</code> so sudden power loss never corrupts preferences.</p>
+            </div>
+          </div>
+
+          <div class="pre-card">
+            <div class="pre-head">
+              <span class="mono">profiles.json</span>
+              <button class="copy-btn" type="button" data-copy-target="profiles-json-code">Copy</button>
+            </div>
+            <pre><code id="profiles-json-code">{
+  "ui_layout": "grid",
+  "card_style": "accent",
+  "prevent_ducking": true,
+  "priority_order": [
+    "bluez_output.41:42:A1:23:DE:57",
+    "alsa_output.pci-0000_00_1f.3.analog-stereo"
+  ],
+  "device_colors": [
+    { "device_name": "bluez_output.41:42:A1:23:DE:57", "color": "purple" },
+    { "device_name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "color": "blue" }
+  ],
+  "profiles": [
+    {
+      "name": "DualBT",
+      "default_sink": "alsa_output.pci-0000_00_1f.3.analog-stereo",
+      "auto_apply_bt_device": "bluez_output.41:42:A1:23:DE:57",
+      "multi_output_enabled": true,
+      "members": [
+        { "sink_name": "alsa_output.pci-0000_00_1f.3.analog-stereo", "delay_ms": 220 },
+        { "sink_name": "bluez_output.41:42:A1:23:DE:57", "delay_ms": 0 }
+      ]
+    }
+  ]
+}</code></pre>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Page Navigation">
+          <a class="card-link" href="routing.html">
+            <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">&larr; Previous Page</span>
+            <strong>03. Routing &amp; Delay Sync</strong>
+          </a>
+          <a class="card-link" href="distros.html">
+            <span class="mono" style="font-size: 0.75rem; color: var(--text-muted);">Next Page &rarr;</span>
+            <strong>05. Distros, Desktops &amp; Help</strong>
+          </a>
+        </nav>
+      </main>
+
+      <aside class="toc-rail" aria-label="Page Outline">
+        <div class="toc-list">
+          <p class="sidebar-label" style="margin: 0 0 0.35rem 0;">On This Page</p>
+          <a href="#cli-cheat">Terminal CLI</a>
+          <a href="#binary-flags">UI &amp; Daemon Flags</a>
+          <a href="#json-rpc">Unix Socket JSON-RPC</a>
+          <a href="#profiles-schema">profiles.json Schema</a>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span><strong>SoundDeck v1.1.0</strong> &middot; CLI &amp; JSON-RPC Guide</span>
+        <span class="mono"><a href="index.html">Overview</a> &middot; <a href="install.html">Install</a> &middot; <a href="routing.html">Routing</a> &middot; <a href="distros.html">Distros</a></span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

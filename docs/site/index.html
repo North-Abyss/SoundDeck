@@ -1,92 +1,112 @@
 <!doctype html>
-<html lang="en" data-theme="airflow-dark">
+<html lang="en" data-theme="mono-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>
-      SoundDeck — Native Linux PipeWire Router &amp; Multi-Output Sync
+      SoundDeck Docs — Native PipeWire Router &amp; Multi-Output Sync
     </title>
     <meta
       name="description"
-      content="Lightweight native C11 + PipeWire + GTK3 audio router, echo-free multi-output delay synchronizer, Top-Bar Quick-Switch companion, and daemon for Linux."
+      content="Minimal documentation portal for SoundDeck: C11 + PipeWire + GTK3 audio router, 0–500 ms multi-output synchronizer, CLI, and GNOME Top-Bar Quick Switch."
     />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e14'/%3E%3Crect x='14' y='24' width='8' height='16' rx='3' fill='%23017cee'/%3E%3Crect x='28' y='14' width='8' height='36' rx='3' fill='%2300c7d4'/%3E%3Crect x='42' y='20' width='8' height='24' rx='3' fill='%2300ad46'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090b' stroke='%23ffffff' stroke-opacity='.25' stroke-width='2'/%3E%3Crect x='15' y='24' width='7' height='16' rx='2' fill='%23ffffff'/%3E%3Crect x='28.5' y='14' width='7' height='36' rx='2' fill='%23ffffff'/%3E%3Crect x='42' y='20' width='7' height='24' rx='2' fill='%23a1a1aa'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="site-header">
-      <div class="container nav-inner">
-        <div class="nav-left">
-          <a class="brand" href="#top">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button
+            id="menu-toggle"
+            class="menu-btn"
+            type="button"
+            aria-label="Toggle documentation menu"
+            aria-expanded="false"
+            aria-controls="docs-sidebar"
+          >
             <svg
-              class="brand-mark"
-              viewBox="0 0 32 32"
-              width="28"
-              height="28"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
               aria-hidden="true"
             >
-              <path d="M16 16 L16 3 A13 13 0 0 1 28 11 Z" fill="#017cee" />
-              <path d="M16 16 L29 16 A13 13 0 0 1 21 28 Z" fill="#00c7d4" />
-              <path d="M16 16 L16 29 A13 13 0 0 1 4 21 Z" fill="#00ad46" />
-              <path d="M16 16 L3 16 A13 13 0 0 1 11 4 Z" fill="#ff5733" />
-              <circle
-                cx="16"
-                cy="16"
-                r="3.5"
-                fill="currentColor"
-                class="hub-dot"
-              />
+              <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
+          </button>
+          <a class="brand" href="index.html">
+            <span class="brand-icon" aria-hidden="true">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <rect x="3" y="9" width="4" height="6" rx="1" />
+                <rect x="10" y="4" width="4" height="16" rx="1" />
+                <rect x="17" y="7" width="4" height="10" rx="1" opacity="0.6" />
+              </svg>
+            </span>
             <span>SoundDeck</span>
           </a>
-          <nav class="nav-links" aria-label="Primary Navigation">
-            <a href="#install">Install</a>
-            <a href="#screenshots">Screenshots</a>
-            <a href="#features">Features</a>
-            <a href="#distros">Distro Guide</a>
-            <a href="#cli">CLI &amp; Tray</a>
-            <a
-              href="https://github.com/North-Abyss/SoundDeck"
-              target="_blank"
-              rel="noopener"
-              >GitHub</a
-            >
+          <nav class="topnav" aria-label="Primary Documentation">
+            <a class="active" href="index.html">Overview</a>
+            <a href="install.html">Install &amp; Tray</a>
+            <a href="routing.html">Routing &amp; Sync</a>
+            <a href="cli.html">CLI &amp; JSON-RPC</a>
+            <a href="distros.html">Distros &amp; Help</a>
           </nav>
         </div>
 
-        <div class="nav-right">
+        <div class="topbar-right">
           <a
-            class="version-link mono"
+            class="ver-pill mono"
             href="https://github.com/North-Abyss/SoundDeck/releases/latest"
             target="_blank"
             rel="noopener"
             >v1.1.0</a
           >
-          <div
-            class="theme-switch"
-            role="group"
-            aria-label="Color Theme Toggle"
+          <a
+            class="gh-pill"
+            href="https://github.com/North-Abyss/SoundDeck"
+            target="_blank"
+            rel="noopener"
           >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55v-1.95c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.67.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
+          <div class="theme-toggle" role="group" aria-label="Color Mode">
             <button
               id="btn-light"
-              class="theme-opt"
+              class="theme-btn"
               type="button"
-              title="Light theme"
-              aria-label="Light theme"
+              title="Light Mono"
+              aria-label="Light Mono"
             >
               <svg
-                width="15"
-                height="15"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
                 aria-hidden="true"
               >
                 <circle cx="12" cy="12" r="4" />
@@ -97,20 +117,18 @@
             </button>
             <button
               id="btn-dark"
-              class="theme-opt active"
+              class="theme-btn active"
               type="button"
-              title="Dark theme"
-              aria-label="Dark theme"
+              title="Dark Mono"
+              aria-label="Dark Mono"
             >
               <svg
-                width="15"
-                height="15"
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
                 aria-hidden="true"
               >
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
@@ -121,467 +139,495 @@
       </div>
     </header>
 
-    <main id="top">
-      <!-- Airflow-inspired Obsidian Hero + Floating Rotated Squares -->
-      <section class="hero" id="install">
-        <div class="hero-confetti" aria-hidden="true">
-          <span class="tile c-blue t1"></span>
-          <span class="tile c-cyan t2"></span>
-          <span class="tile c-green t3"></span>
-          <span class="tile c-coral t4"></span>
-          <span class="tile c-cyan t5"></span>
-          <span class="tile c-green t6"></span>
-          <span class="tile c-blue t7"></span>
-          <span class="tile c-coral t8"></span>
-          <span class="tile c-green t9"></span>
-          <span class="tile c-cyan t10"></span>
-          <span class="tile c-blue t11"></span>
-          <span class="tile c-coral t12"></span>
-          <span class="tile c-green t13"></span>
-          <span class="tile c-cyan t14"></span>
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+    <div class="shell">
+      <aside
+        id="docs-sidebar"
+        class="sidebar"
+        aria-label="Documentation Navigation"
+      >
+        <div class="sidebar-group">
+          <p class="sidebar-label">Documentation</p>
+          <a class="side-link active" href="index.html">
+            <span>Overview</span>
+            <span class="side-badge mono">01</span>
+          </a>
+          <a class="side-link" href="install.html">
+            <span>Install &amp; Tray</span>
+            <span class="side-badge mono">02</span>
+          </a>
+          <a class="side-link" href="routing.html">
+            <span>Routing &amp; Sync</span>
+            <span class="side-badge mono">03</span>
+          </a>
+          <a class="side-link" href="cli.html">
+            <span>CLI &amp; JSON-RPC</span>
+            <span class="side-badge mono">04</span>
+          </a>
+          <a class="side-link" href="distros.html">
+            <span>Distros &amp; Help</span>
+            <span class="side-badge mono">05</span>
+          </a>
         </div>
 
-        <div class="container hero-content">
-          <h1>SoundDeck</h1>
-          <p class="hero-sub">
-            Native C11 + PipeWire + GTK3 audio router, 0–500 ms multi-output
-            synchronizer, and GNOME Top-Bar Quick Switch — built to work
-            seamlessly alongside <code>qpwgraph</code>.
-          </p>
-
-          <div class="hero-actions">
-            <a id="cta-install" class="btn-primary" href="#install-box"
-              >Install SoundDeck</a
-            >
-            <a class="btn-secondary" href="#screenshots">View Screenshots</a>
-          </div>
-
-          <div id="install-box" class="install-card">
-            <div class="mode-pills" role="group" aria-label="Install Preset">
-              <button
-                class="mode-chip active"
-                type="button"
-                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash"
-                data-hint="Detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or Arch (.tar.gz), verifies SHA256, enables sounddeckd, and adds the Top-Bar Quick-Switch icon."
-              >
-                One-Paste Install
-              </button>
-              <button
-                class="mode-chip"
-                type="button"
-                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user"
-                data-hint="Rootless install into ~/.local/bin, ~/.config/autostart, and ~/.config/systemd/user — zero sudo required."
-              >
-                Rootless (--user)
-              </button>
-              <button
-                class="mode-chip"
-                type="button"
-                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --quick"
-                data-hint="Installs SoundDeck and immediately opens the compact Quick-Switch mini player."
-              >
-                Install + Quick Switch
-              </button>
-              <button
-                class="mode-chip"
-                type="button"
-                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --background"
-                data-hint="Installs SoundDeck and keeps sounddeck-ui active in your GNOME/KDE Top Bar for instant reopen."
-              >
-                Install + Background
-              </button>
-              <button
-                class="mode-chip"
-                type="button"
-                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall"
-                data-hint="Cleanly removes SoundDeck binaries, autostart entry, desktop shortcut, and systemd user unit."
-              >
-                Uninstall
-              </button>
-            </div>
-            <div class="cmd-row">
-              <code id="install-cmd"
-                >curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh |
-                bash</code
-              >
-              <button id="copy-install" class="copy-btn" type="button">
-                Copy
-              </button>
-            </div>
-            <p id="install-hint" class="cmd-hint">
-              Detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or Arch
-              (.tar.gz), verifies SHA256, enables sounddeckd, and adds the
-              Top-Bar Quick-Switch icon.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Screenshot Showcase using exact 3 updated SoundDeck screenshots -->
-      <section class="section" id="screenshots">
-        <div class="container">
-          <div class="section-head">
-            <h2>Native GTK3 Audio Control Center</h2>
-            <p>
-              Real screenshots running natively on Ubuntu/GNOME with
-              Yaru/Adwaita styling and live PipeWire streams.
-            </p>
-          </div>
-
-          <div
-            class="shot-tabs"
-            role="tablist"
-            aria-label="SoundDeck Screen Previews"
+        <div class="sidebar-group">
+          <p class="sidebar-label">On This Page</p>
+          <a class="side-link" href="#quick-install"
+            ><span>Quick Install</span></a
           >
-            <button
-              class="shot-tab active"
-              role="tab"
-              aria-selected="true"
-              data-shot="routing"
-              type="button"
-            >
-              Apps &amp; Routing
-            </button>
-            <button
-              class="shot-tab"
-              role="tab"
-              aria-selected="false"
-              data-shot="multi"
-              type="button"
-            >
-              Multi-Output Delay Sync
-            </button>
-            <button
-              class="shot-tab"
-              role="tab"
-              aria-selected="false"
-              data-shot="profiles"
-              type="button"
-            >
-              Priority &amp; Profiles
-            </button>
-          </div>
-
-          <div class="shot-stage">
-            <figure id="shot-routing" class="shot-figure active">
-              <img
-                src="assets/sounddeck-routing.png"
-                alt="SoundDeck Apps and Routing tab with color-coded cards for Firefox, VLC, Built-in Audio, and Bluetooth P9"
-              />
-              <figcaption>
-                <strong>Apps &amp; Routing:</strong> Per-app output routing
-                dropdowns, <code>0–150%</code> volume detents with
-                <code>Ctrl</code> 5% steps, loopback feedback routing, and
-                collapsible Outputs &amp; Microphones drawers.
-              </figcaption>
-            </figure>
-            <figure id="shot-multi" class="shot-figure">
-              <img
-                src="assets/sounddeck-multi.png"
-                alt="SoundDeck Multi-Output tab showing 0-500 ms delay synchronization sliders for Built-in Audio and Bluetooth P9"
-              />
-              <figcaption>
-                <strong>Echo-Free Multi-Output Sync:</strong> Stream
-                simultaneously to 2+ speakers using
-                <code>sounddeck_multi_out</code> + per-speaker
-                <code>pw-loopback --delay</code> workers (<code>0–500 ms</code>)
-                so wired speakers wait for Bluetooth with zero echo.
-              </figcaption>
-            </figure>
-            <figure id="shot-profiles" class="shot-figure">
-              <img
-                src="assets/sounddeck-profiles.png"
-                alt="SoundDeck Priority and Profiles tab showing Color-Coded Grid toggle, notification ducking protection, color selectors, and fallback priority order"
-              />
-              <figcaption>
-                <strong>Priority, Colors &amp; Profiles:</strong> Toggle Compact
-                Grid vs. List layout, protect music from notification volume
-                ducking, assign per-device colors, rank fallback speakers, and
-                auto-apply Bluetooth scenes.
-              </figcaption>
-            </figure>
-          </div>
+          <a class="side-link" href="#capabilities"
+            ><span>Architecture Highlights</span></a
+          >
+          <a class="side-link" href="#screenshots"><span>UI Showcase</span></a>
+          <a class="side-link" href="#guides"><span>Next Guides</span></a>
         </div>
-      </section>
 
-      <!-- Airflow-style Clean 3-Column Feature Grid -->
-      <section class="section section-alt" id="features">
-        <div class="container">
-          <div class="section-head">
-            <h2>Built for Everyday PipeWire Control</h2>
-            <p>
-              Zero Python/Electron overhead, non-blocking asynchronous IPC, and
-              full <code>qpwgraph</code> coexistence.
-            </p>
-          </div>
-
-          <div class="feature-grid">
-            <article class="feature-item">
-              <div class="feature-accent blue"></div>
-              <h3>Top-Bar Tray &amp; Quick Switch</h3>
-              <p>
-                Registers a native <code>StatusNotifierItem</code> top-bar
-                indicator right out of the box. Left-click opens the compact
-                <code>--quick</code> mini-player switcher or re-summons the
-                background window instantaneously.
-              </p>
-            </article>
-            <article class="feature-item">
-              <div class="feature-accent cyan"></div>
-              <h3>Per-App Routing &amp; Loopback</h3>
-              <p>
-                Move Firefox, VLC, or Chromium between speakers independently of
-                system defaults, tune up to <code>150%</code> volume with
-                <code>100%</code> snap detents, or patch mic monitor feedback
-                cleanly.
-              </p>
-            </article>
-            <article class="feature-item">
-              <div class="feature-accent green"></div>
-              <h3>0–500 ms Multi-Speaker Sync</h3>
-              <p>
-                Combines wired speakers and Bluetooth headphones through
-                <code>sounddeck_multi_out</code> with per-speaker millisecond
-                delay sliders so faster speakers wait cleanly without acoustic
-                echo.
-              </p>
-            </article>
-            <article class="feature-item">
-              <div class="feature-accent coral"></div>
-              <h3>Pure C11 + Non-Blocking UI</h3>
-              <p>
-                Compiled cleanly with <code>-Wall -Wextra -Werror</code> in
-                &lt;2 seconds. Socket IPC runs off the GTK main thread via
-                <code>GTask</code> while <code>pactl subscribe</code> keeps
-                devices refreshed live.
-              </p>
-            </article>
-            <article class="feature-item">
-              <div class="feature-accent blue"></div>
-              <h3>Priority &amp; Bluetooth Auto-Apply</h3>
-              <p>
-                Define your preferred speaker fallback rank and save 1-click
-                scene profiles that trigger automatically whenever your
-                Bluetooth headphones connect.
-              </p>
-            </article>
-            <article class="feature-item">
-              <div class="feature-accent green"></div>
-              <h3>Stop Notification Volume Ducking</h3>
-              <p>
-                Disable WirePlumber's role-based alert dimming (<code
-                  >linking.role-based.duck-level 1.0</code
-                >) in one switch while preserving full node-graph visibility in
-                <code>qpwgraph</code>.
-              </p>
-            </article>
-          </div>
+        <div class="side-quick-card">
+          <p>
+            <strong>Zero-Prompt Install</strong> — SHA256-verified <code>.deb</code> /
+            <code>.rpm</code> / <code>.tar.gz</code> + Top-Bar Quick Switch.
+          </p>
+          <a
+            class="btn-mono-outline"
+            style="width: 100%; padding: 0.45rem 0.8rem; font-size: 0.8rem"
+            href="install.html"
+            >Flag Builder &rarr;</a
+          >
         </div>
-      </section>
+      </aside>
 
-      <!-- Distro & Dependencies Guide -->
-      <section class="section" id="distros">
-        <div class="container">
-          <div class="section-head">
-            <h2>Linux Distribution &amp; Dependency Guide</h2>
-            <p>
-              Requires Linux with
-              <strong>PipeWire + WirePlumber + pipewire-pulse</strong> (Ubuntu
-              22.10+, Debian 12+, Fedora 36+, Arch, openSUSE Tumbleweed).
+      <main class="main-pane">
+        <section id="quick-install" class="hero-split">
+          <div>
+            <span class="eyebrow">
+              <span class="dot-live" aria-hidden="true"></span>
+              <span class="mono">C11 + PipeWire + GTK3 &middot; v1.1.0</span>
+            </span>
+            <h1 class="page-title">
+              Route Linux audio cleanly, sync Bluetooth without echo.
+            </h1>
+            <p class="lead">
+              SoundDeck replaces manual wire-dragging with a native GTK3 mixer,
+              a <code>sounddeck</code> terminal CLI, a GNOME/KDE Top-Bar
+              Quick-Switch companion, and an echo-free
+              <code>pw-loopback --delay</code> multi-output engine — working
+              alongside <code>qpwgraph</code>.
             </p>
+
+            <div class="btn-row">
+              <a class="btn-mono-primary" href="install.html"
+                >Open Install Guide</a
+              >
+              <a class="btn-mono-outline" href="routing.html"
+                >Multi-Output Delay Docs</a
+              >
+              <a class="btn-mono-outline" href="cli.html">CLI Reference</a>
+            </div>
+
+            <div class="panel" style="margin-top: 1.4rem">
+              <div class="panel-header">
+                <h2 class="panel-title">One-Command Linux Installer</h2>
+                <span class="tag-chip mono">SHA256 Verified</span>
+              </div>
+
+              <div class="mode-pills" role="group" aria-label="Install Preset">
+                <button
+                  class="mode-chip active"
+                  type="button"
+                  data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash"
+                  data-hint="Auto-detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or Arch (.tar.gz), verifies SHA256SUMS, enables sounddeckd, and registers Top-Bar Quick Switch."
+                >
+                  Standard
+                </button>
+                <button
+                  class="mode-chip"
+                  type="button"
+                  data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user"
+                  data-hint="Rootless installation into ~/.local/bin, ~/.config/systemd/user, and ~/.config/autostart without sudo."
+                >
+                  Rootless (--user)
+                </button>
+                <button
+                  class="mode-chip"
+                  type="button"
+                  data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --quick"
+                  data-hint="Installs SoundDeck and immediately opens the compact 430x380 Quick-Switch mini player."
+                >
+                  Quick Switch
+                </button>
+                <button
+                  class="mode-chip"
+                  type="button"
+                  data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --background"
+                  data-hint="Starts hidden in background with StatusNotifierItem tray active in GNOME/KDE Top Bar."
+                >
+                  Background Tray
+                </button>
+                <button
+                  class="mode-chip"
+                  type="button"
+                  data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall"
+                  data-hint="Cleanly removes binaries, autostart tray entry, desktop file, and systemd user service."
+                >
+                  Uninstall
+                </button>
+              </div>
+
+              <div class="cmd-box">
+                <code id="install-cmd"
+                  >curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh
+                  | bash</code
+                >
+                <button
+                  class="copy-btn"
+                  type="button"
+                  data-copy-target="install-cmd"
+                >
+                  Copy
+                </button>
+              </div>
+              <p id="install-hint" class="cmd-hint">
+                Auto-detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or
+                Arch (.tar.gz), verifies SHA256SUMS, enables sounddeckd, and
+                registers Top-Bar Quick Switch.
+              </p>
+            </div>
           </div>
 
-          <div class="panel-box">
-            <div
-              class="distro-tabs"
-              role="tablist"
-              aria-label="Linux Distribution Install Tabs"
-            >
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Live Signal &amp; Sync Architecture</h2>
+              <span class="tag-chip mono">qpwgraph safe</span>
+            </div>
+            <div class="topo-stack">
+              <div class="topo-node">
+                <div>
+                  <strong>Playback Apps &amp; Mic Inputs</strong>
+                  <span
+                    >mpv &middot; Firefox &middot; OBS &middot; Discord</span
+                  >
+                </div>
+                <span class="tag-chip mono">0–150%</span>
+              </div>
+              <div class="topo-arrow mono">
+                &darr; $XDG_RUNTIME_DIR/sounddeck.sock (GTask / CLI)
+              </div>
+              <div class="topo-node">
+                <div>
+                  <strong>sounddeckd Orchestrator</strong>
+                  <span
+                    >pactl subscribe &middot; profiles.json &middot; BT
+                    rules</span
+                  >
+                </div>
+                <span class="tag-chip mono">Auto-Apply</span>
+              </div>
+              <div class="topo-arrow mono">
+                &darr; sounddeck_multi_out virtual bus
+              </div>
+              <div class="topo-node">
+                <div>
+                  <strong>Wired Speaker Worker</strong>
+                  <span>pw-loopback --delay=0.220s</span>
+                </div>
+                <span class="tag-chip mono">+220 ms</span>
+              </div>
+              <div class="topo-node">
+                <div>
+                  <strong>Bluetooth Headphones (P9)</strong>
+                  <span>pw-loopback --delay=0.000s</span>
+                </div>
+                <span class="tag-chip mono">0 ms</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="capabilities" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Core Capabilities</h2>
+              <p>
+                Minimal overhead, native desktop integration, and deterministic
+                PipeWire routing.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-cards">
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Precision Audio Mixer</h3>
+                <span class="tag-chip mono">Tab 1</span>
+              </div>
+              <p class="cmd-hint" style="margin-top: 0">
+                Smooth 1% drag sliders with <strong>100% / 150%</strong> snap
+                detents, <strong>Ctrl + Drag/Scroll</strong> for exact 5% steps,
+                collapsible device drawers, and per-app/mic loopbacks.
+              </p>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">0–500 ms BT Delay Sync</h3>
+                <span class="tag-chip mono">Tab 2</span>
+              </div>
+              <p class="cmd-hint" style="margin-top: 0">
+                Streams simultaneously to 2+ speakers using
+                <code>sounddeck_multi_out</code> and per-speaker
+                <code>pw-loopback --delay</code> workers so wired speakers wait
+                for Bluetooth.
+              </p>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Top-Bar Quick Switch</h3>
+                <span class="tag-chip mono">StatusNotifier</span>
+              </div>
+              <p class="cmd-hint" style="margin-top: 0">
+                Pure GLib GDBus <code>StatusNotifierItem</code> +
+                <code>dbusmenu</code> indicator lets you open Quick Switch
+                (430&times;380), restore Full Mixer, or toggle Background Mode
+                without app bloat.
+              </p>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Ducking Guard &amp; Scenes</h3>
+                <span class="tag-chip mono">Tab 3</span>
+              </div>
+              <p class="cmd-hint" style="margin-top: 0">
+                Switch between List &amp; Color-Coded Grid views, stop
+                notification volume ducking via WirePlumber, and auto-apply
+                scene profiles when Bluetooth connects.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section id="screenshots" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Native GTK3 Interface</h2>
+              <p>
+                Inherits Yaru, Adwaita, and Breeze themes cleanly with live
+                PipeWire refresh.
+              </p>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="Application Views">
               <button
-                class="tab-btn"
+                class="tab-btn active"
+                type="button"
                 role="tab"
                 aria-selected="true"
-                data-tab="ubuntu"
-                type="button"
+                data-tab-group="shots"
+                data-tab-target="shot-routing"
               >
-                Ubuntu / Debian / Mint
+                Apps &amp; Routing
               </button>
               <button
                 class="tab-btn"
+                type="button"
                 role="tab"
                 aria-selected="false"
-                data-tab="fedora"
-                type="button"
+                data-tab-group="shots"
+                data-tab-target="shot-multi"
               >
-                Fedora / RHEL / openSUSE
+                Multi-Output Sync
               </button>
               <button
                 class="tab-btn"
+                type="button"
                 role="tab"
                 aria-selected="false"
-                data-tab="arch"
-                type="button"
+                data-tab-group="shots"
+                data-tab-target="shot-profiles"
               >
-                Arch / Manjaro / EndeavourOS
+                Priority &amp; Profiles
               </button>
-              <button
-                class="tab-btn"
-                role="tab"
-                aria-selected="false"
-                data-tab="user"
-                type="button"
-              >
-                Rootless (--user)
-              </button>
-              <button
-                class="tab-btn"
-                role="tab"
-                aria-selected="false"
-                data-tab="source"
-                type="button"
-              >
-                Build from Source
-              </button>
-            </div>
-
-            <div id="tab-ubuntu" class="distro-panel active" role="tabpanel">
-              <p class="panel-desc">
-                <strong>Automatic <code>.deb</code> install:</strong> verifies
-                SHA256, installs <code>libgtk-3-0</code>,
-                <code>pipewire-bin</code>, <code>wireplumber</code>,
-                <code>pulseaudio-utils</code>, enables <code>sounddeckd</code>,
-                and adds the Top-Bar Quick-Switch companion.
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
-
-# Manual .deb runtime dependencies (offline install):
-sudo apt update &amp;&amp; sudo apt install -y libgtk-3-0 pipewire-bin wireplumber pulseaudio-utils</code></pre>
-            </div>
-
-            <div id="tab-fedora" class="distro-panel" role="tabpanel">
-              <p class="panel-desc">
-                <strong>Fedora / RHEL / openSUSE:</strong> installs verified
-                <code>.rpm</code> with <code>gtk3</code>,
-                <code>pipewire-utils</code>, <code>wireplumber</code>, and
-                <code>pulseaudio-utils</code>.
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
-
-# Manual Fedora dependencies:
-sudo dnf install -y gtk3 pipewire-utils wireplumber pulseaudio-utils</code></pre>
-            </div>
-
-            <div id="tab-arch" class="distro-panel" role="tabpanel">
-              <p class="panel-desc">
-                <strong>Arch / Manjaro / EndeavourOS:</strong> installs runtime
-                PipeWire + GTK3 packages via <code>pacman</code> and extracts
-                the portable <code>.tar.gz</code>.
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
-
-# Manual Arch dependencies:
-sudo pacman -S --needed gtk3 pipewire pipewire-pulse wireplumber</code></pre>
-            </div>
-
-            <div id="tab-user" class="distro-panel" role="tabpanel">
-              <p class="panel-desc">
-                <strong>Zero-sudo user install:</strong> installs binaries into
-                <code>~/.local/bin</code>, autostart tray entry into
-                <code>~/.config/autostart</code>, and systemd unit into
-                <code>~/.config/systemd/user/</code>.
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user
-
-export PATH="$HOME/.local/bin:$PATH"
-systemctl --user enable --now sounddeckd.service</code></pre>
-            </div>
-
-            <div id="tab-source" class="distro-panel" role="tabpanel">
-              <p class="panel-desc">
-                <strong>Build from source (C11 + CMake 3.20+):</strong> ideal
-                for <code>aarch64</code>, NixOS, Void, or contributors.
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --from-source
-
-# Manual Ubuntu/Debian source build:
-sudo apt install -y build-essential cmake pkg-config libgtk-3-dev pipewire-bin wireplumber pulseaudio-utils
-git clone https://github.com/North-Abyss/SoundDeck.git &amp;&amp; cd SoundDeck
-./run.sh --test &amp;&amp; ./run.sh --build</code></pre>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- CLI & Troubleshooting -->
-      <section class="section section-alt" id="cli">
-        <div class="container">
+          <figure
+            id="shot-routing"
+            class="shot-frame shot-panel active"
+            data-panel-group="shots"
+          >
+            <img
+              src="assets/sounddeck-routing.png"
+              alt="SoundDeck Apps and Routing view with output selectors, sliders, and collapsible drawers"
+            />
+            <figcaption>
+              <strong>Apps &amp; Routing (Tab 1):</strong> Route individual
+              apps, adjust 0–150% sliders with Ctrl 5% steps, and fold Outputs
+              or Inputs drawers cleanly.
+            </figcaption>
+          </figure>
+
+          <figure
+            id="shot-multi"
+            class="shot-frame shot-panel"
+            data-panel-group="shots"
+          >
+            <img
+              src="assets/sounddeck-multi.png"
+              alt="SoundDeck Multi-Output delay synchronization tab"
+            />
+            <figcaption>
+              <strong>Echo-Free Multi-Output (Tab 2):</strong> Combine wired
+              speakers and Bluetooth headphones through
+              <code>sounddeck_multi_out</code> with per-device 0–500 ms delay
+              sliders.
+            </figcaption>
+          </figure>
+
+          <figure
+            id="shot-profiles"
+            class="shot-frame shot-panel"
+            data-panel-group="shots"
+          >
+            <img
+              src="assets/sounddeck-profiles.png"
+              alt="SoundDeck Priority, Grid Layout, Color Coding, and Bluetooth Profiles tab"
+            />
+            <figcaption>
+              <strong>Priority &amp; Profiles (Tab 3):</strong> Persist List vs
+              Grid views, device color stripes, notification ducking guard, and
+              Bluetooth auto-apply scene profiles.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="guides" class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Explore Documentation</h2>
+              <p>
+                Jump straight to the setup, PipeWire delay engine, CLI protocol,
+                or distro reference.
+              </p>
+            </div>
+          </div>
+
           <div class="grid-2">
-            <div class="panel-box">
-              <h2>CLI, Quick Switch &amp; Background Tray</h2>
-              <pre
-                class="code-block"
-              ><code>sounddeck-ui --quick        # Compact Quick-Switch mini player
-sounddeck-ui --background   # Start/keep Top Bar tray icon active
-sounddeck-ui --quit         # Exit background tray instance
+            <a class="card-link" href="install.html">
+              <div>
+                <h3>02. Installation &amp; Top-Bar Tray</h3>
+                <p>
+                  Interactive installer flag builder, rootless
+                  <code>--user</code> setup, systemd user daemon, and GNOME/KDE
+                  tray troubleshooting.
+                </p>
+              </div>
+              <div class="card-meta mono">
+                <span>install.html</span>
+                <span>Read &rarr;</span>
+              </div>
+            </a>
 
-sounddeck status
-sounddeck vol mpv 85
-sounddeck route mpv alsa_output.pci-0000_00_1f.3.analog-stereo
-sounddeck multi alsa_output.pci-0000_00_1f.3.analog-stereo:200 bluez_output.41:42:A1:23:DE:57:0
-sounddeck multi off</code></pre>
-            </div>
+            <a class="card-link" href="routing.html">
+              <div>
+                <h3>03. Audio Routing &amp; Delay Sync</h3>
+                <p>
+                  Deep dive into per-app sliders, loopbacks, Bluetooth delay
+                  offset calculator, and priority fallback rules.
+                </p>
+              </div>
+              <div class="card-meta mono">
+                <span>routing.html</span>
+                <span>Read &rarr;</span>
+              </div>
+            </a>
 
-            <div class="panel-box">
-              <h2>Troubleshooting &amp; Clean Uninstall</h2>
-              <p class="panel-desc">
-                <strong>Top-Bar icon on GNOME:</strong> Ubuntu includes
-                <code>ubuntu-appindicators@ubuntu.com</code> by default; on
-                vanilla GNOME install the AppIndicator extension, or launch
-                <code>sounddeck-ui --quick</code> directly.<br />
-                <strong>Daemon status:</strong> check
-                <code>systemctl --user status sounddeckd</code> or run
-                <code>sounddeckd --ensure</code>.<br />
-                <strong>Clean uninstall:</strong> removes binaries, desktop
-                file, autostart entry, and systemd unit cleanly:
-              </p>
-              <pre
-                class="code-block"
-              ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall</code></pre>
-            </div>
+            <a class="card-link" href="cli.html">
+              <div>
+                <h3>04. CLI &amp; JSON-RPC Reference</h3>
+                <p>
+                  Scriptable <code>sounddeck</code> commands,
+                  <code>sounddeck-ui</code> window flags, Unix socket IPC, and
+                  <code>profiles.json</code> format.
+                </p>
+              </div>
+              <div class="card-meta mono">
+                <span>cli.html</span>
+                <span>Read &rarr;</span>
+              </div>
+            </a>
+
+            <a class="card-link" href="distros.html">
+              <div>
+                <h3>05. Distros, Desktops &amp; Help</h3>
+                <p>
+                  Package matrix across Ubuntu, Debian, Fedora, openSUSE, Arch,
+                  Sway/Hyprland, and quick diagnostics.
+                </p>
+              </div>
+              <div class="card-meta mono">
+                <span>distros.html</span>
+                <span>Read &rarr;</span>
+              </div>
+            </a>
           </div>
+        </section>
+
+        <nav class="pager" aria-label="Page Navigation">
+          <span class="card-link" style="opacity: 0.55; pointer-events: none">
+            <span
+              class="mono"
+              style="font-size: 0.75rem; color: var(--text-muted)"
+              >Current Page</span
+            >
+            <strong>01. Overview &amp; Quick Start</strong>
+          </span>
+          <a class="card-link" href="install.html">
+            <span
+              class="mono"
+              style="font-size: 0.75rem; color: var(--text-muted)"
+              >Next Page &rarr;</span
+            >
+            <strong>02. Installation &amp; Top-Bar Tray</strong>
+          </a>
+        </nav>
+      </main>
+
+      <aside class="toc-rail" aria-label="Page Outline">
+        <div class="toc-list">
+          <p class="sidebar-label" style="margin: 0 0 0.35rem 0">
+            On This Page
+          </p>
+          <a href="#quick-install">One-Command Install</a>
+          <a href="#capabilities">Core Capabilities</a>
+          <a href="#screenshots">Native GTK3 Views</a>
+          <a href="#guides">Documentation Pages</a>
         </div>
-      </section>
-    </main>
+
+        <div class="toc-spec-box">
+          <h4>Build Spec</h4>
+          <ul class="mono">
+            <li>Lang: C11 (-Werror)</li>
+            <li>UI: GTK 3.24+</li>
+            <li>Audio: PipeWire 0.3+</li>
+            <li>IPC: Unix Socket JSON</li>
+            <li>Tray: StatusNotifier</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
+      <div class="footer-inner">
         <span
-          >SoundDeck — MIT License · Native C11 + PipeWire + GTK3 by
-          <a
-            href="https://north-abyss.github.io/Portfolio"
-            target="_blank"
-            rel="noopener"
-            ><strong>North-Abyss</strong></a
-          ></span
+          ><strong>SoundDeck v1.1.0</strong> &middot; MIT License &middot; Built
+          for PipeWire + WirePlumber</span
         >
-        <span
-          ><a href="install.sh">install.sh</a> ·
-          <a
-            href="https://github.com/North-Abyss/SoundDeck"
-            target="_blank"
-            rel="noopener"
-            >Source Repository</a
-          ></span
+        <span class="mono"
+          >Docs: <a href="install.html">Install</a> &middot;
+          <a href="routing.html">Routing</a> &middot;
+          <a href="cli.html">CLI</a> &middot;
+          <a href="distros.html">Distros</a></span
         >
       </div>
     </footer>

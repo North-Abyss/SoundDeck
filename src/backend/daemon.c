@@ -8,6 +8,8 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "daemon.h"
+#include "combine.h"
+#include "profile_store.h"
 #include "sd_json.h"
 
 #include <stdio.h>

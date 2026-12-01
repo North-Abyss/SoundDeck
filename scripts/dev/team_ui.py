@@ -16,6 +16,7 @@ easy-to-scan btop-style color differentiation without external dependencies.
 
 import argparse
 import colorsys
+import contextlib
 import json
 import os
 import re
@@ -28,14 +29,37 @@ import termios
 import threading
 import tty
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, TypedDict
+
+Rgb = tuple[int, int, int]
+
+
+class SeveritySpec(TypedDict):
+    key: str
+    code: str
+    badge: str
+    rank: int
+    rgb: Rgb
+    desc: str
+
+
+class ThemeSpec(TypedDict):
+    act_border: Rgb
+    roster_border: Rgb
+    issues_border: Rgb
+    prs_border: Rgb
+    spark_a: Rgb
+    spark_b: Rgb
+    meter: tuple[Rgb, Rgb, Rgb]
+    accent: Rgb
+    bar_bg: Rgb
 
 DEFAULT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 CACHE_PATH = os.path.join(DEFAULT_ROOT, "workspace/tmp/.team_cache.json")
 THEME_STATE_PATH = os.path.join(DEFAULT_ROOT, "workspace/tmp/.team_theme.json")
 
 # Plain-English 6-level bug severity spectrum (S0 Blocker -> S5 Polish)
-SEVERITY_LEVELS: List[Dict[str, Any]] = [
+SEVERITY_LEVELS: list[SeveritySpec] = [
     {"key": "blocker", "code": "S0", "badge": "S0 Blocker ", "rank": 0, "rgb": (247, 118, 142), "desc": "App won't boot or run at all"},
     {"key": "critical", "code": "S1", "badge": "S1 Critical", "rank": 1, "rgb": (255, 158, 100), "desc": "Core error, security or data loss"},
     {"key": "high", "code": "S2", "badge": "S2 High    ", "rank": 2, "rgb": (224, 175, 104), "desc": "Main feature broken"},
@@ -57,7 +81,7 @@ _SEV_ALIASES = {
 }
 
 # Distinct per-section TrueColor themes inspired by btop's multi-hue boxes
-THEMES: Dict[str, Dict[str, Any]] = {
+THEMES: dict[str, ThemeSpec] = {
     "btop-classic": {
         "act_border": (203, 166, 95),
         "roster_border": (115, 218, 202),
@@ -163,14 +187,14 @@ PLAIN_HELP_GUIDE = """PT TEAM DASHBOARD — HELP & QUICK REFERENCE
 ============================================================================="""
 
 
-def _hsl_rgb(hue_deg: float, sat: float = 0.72, light: float = 0.66) -> Tuple[int, int, int]:
+def _hsl_rgb(hue_deg: float, sat: float = 0.72, light: float = 0.66) -> Rgb:
     """Converts HSL (hue 0..360) into an (R, G, B) tuple using Python stdlib colorsys."""
     h = (hue_deg % 360.0) / 360.0
     r, g, b = colorsys.hls_to_rgb(h, light, sat)
     return (int(r * 255), int(g * 255), int(b * 255))
 
 
-def build_wheel_theme(base_hue: int) -> Dict[str, Any]:
+def build_wheel_theme(base_hue: int) -> ThemeSpec:
     """
     [WHAT]
     Generates a tetradic 4-panel TrueColor theme from a 0..360 degree hue angle.
@@ -192,7 +216,7 @@ def build_wheel_theme(base_hue: int) -> Dict[str, Any]:
     }
 
 
-def handle_rgb(handle: str) -> Tuple[int, int, int]:
+def handle_rgb(handle: str) -> Rgb:
     """Deterministically maps a @username to a bright distinct pastel RGB color."""
     if not handle:
         return (160, 170, 200)
@@ -227,7 +251,7 @@ def _pad_cell(text: str, width: int) -> str:
     return text + (" " * (width - vis))
 
 
-def load_theme_state(path: str = THEME_STATE_PATH) -> Dict[str, Any]:
+def load_theme_state(path: str = THEME_STATE_PATH) -> dict[str, Any]:
     """Loads persisted theme name / color wheel hue safely."""
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -237,53 +261,47 @@ def load_theme_state(path: str = THEME_STATE_PATH) -> Dict[str, Any]:
             "theme": state.get("theme", "btop-classic") if state.get("theme") in THEMES else "btop-classic",
             "hue": int(state.get("hue", 210)) % 360,
         }
-    except Exception:
+    except (OSError, ValueError, TypeError):
         return {"mode": "preset", "theme": "btop-classic", "hue": 210}
 
 
-def save_theme_state(state: Dict[str, Any], path: str = THEME_STATE_PATH) -> None:
+def save_theme_state(state: dict[str, Any], path: str = THEME_STATE_PATH) -> None:
     """Persists active theme/color-wheel selection into workspace/tmp/."""
-    try:
+    with contextlib.suppress(OSError, TypeError):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(state, fh)
-    except Exception:
-        pass
 
 
-def _resolve_active_theme(state: Dict[str, Any]) -> Dict[str, Any]:
+def _resolve_active_theme(state: dict[str, Any]) -> ThemeSpec:
     if state.get("mode") == "wheel":
         return build_wheel_theme(int(state.get("hue", 210)))
     return THEMES.get(state.get("theme", "btop-classic"), THEMES["btop-classic"])
 
 
-def _read_local_git_meta(root_dir: str = DEFAULT_ROOT) -> Tuple[str, str]:
+def _read_local_git_meta(root_dir: str = DEFAULT_ROOT) -> tuple[str, str]:
     """Reads branch and GitHub owner/repo directly from .git files in <2ms without subprocess."""
     branch = "main"
     repo = os.path.basename(root_dir)
     head_path = os.path.join(root_dir, ".git/HEAD")
     cfg_path = os.path.join(root_dir, ".git/config")
-    try:
+    with contextlib.suppress(OSError):
         with open(head_path, "r", encoding="utf-8") as fh:
             raw = fh.read().strip()
         if raw.startswith("ref: refs/heads/"):
             branch = raw[len("ref: refs/heads/") :]
         elif raw:
             branch = raw[:8]
-    except Exception:
-        pass
-    try:
+    with contextlib.suppress(OSError):
         with open(cfg_path, "r", encoding="utf-8") as fh:
             cfg = fh.read()
         m = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?\s*$", cfg, re.MULTILINE)
         if m:
             repo = m.group(1)
-    except Exception:
-        pass
     return repo, branch
 
 
-def parse_graphql_payload(payload: Dict[str, Any], repo: str, branch: str) -> Dict[str, Any]:
+def parse_graphql_payload(payload: dict[str, Any], repo: str, branch: str) -> dict[str, Any]:
     """
     [WHAT]
     Normalizes a batched `gh api graphql` JSON payload into standard issue & PR dicts.
@@ -295,7 +313,7 @@ def parse_graphql_payload(payload: Dict[str, Any], repo: str, branch: str) -> Di
     viewer = (data.get("viewer") or {}).get("login") or "developer"
     repo_node = data.get("repository") or {}
 
-    issues: List[Dict[str, Any]] = []
+    issues: list[dict[str, Any]] = []
     for node in ((repo_node.get("issues") or {}).get("nodes") or []):
         if not isinstance(node, dict):
             continue
@@ -311,7 +329,7 @@ def parse_graphql_payload(payload: Dict[str, Any], repo: str, branch: str) -> Di
             }
         )
 
-    prs: List[Dict[str, Any]] = []
+    prs: list[dict[str, Any]] = []
     for node in ((repo_node.get("pullRequests") or {}).get("nodes") or []):
         if not isinstance(node, dict):
             continue
@@ -330,42 +348,38 @@ def parse_graphql_payload(payload: Dict[str, Any], repo: str, branch: str) -> Di
     return {"repo": repo, "branch": branch, "user": viewer, "issues": issues, "prs": prs}
 
 
-def load_cached_stats(cache_path: str = CACHE_PATH) -> Optional[Dict[str, Any]]:
+def load_cached_stats(cache_path: str = CACHE_PATH) -> dict[str, Any] | None:
     """Loads warm team stats cache from disk in <1ms if present."""
-    try:
+    with contextlib.suppress(OSError, ValueError):
         with open(cache_path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         if isinstance(data, dict) and "issues" in data and "prs" in data:
             return data
-    except Exception:
-        pass
     return None
 
 
-def save_cached_stats(data: Dict[str, Any], cache_path: str = CACHE_PATH) -> None:
+def save_cached_stats(data: dict[str, Any], cache_path: str = CACHE_PATH) -> None:
     """Writes team stats JSON cache atomically inside git-ignored workspace/tmp/."""
-    try:
+    with contextlib.suppress(OSError, TypeError):
         os.makedirs(os.path.dirname(cache_path), exist_ok=True)
         tmp = f"{cache_path}.tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
         os.replace(tmp, cache_path)
-    except Exception:
-        pass
 
 
-def _run_cmd(args: List[str], cwd: str = DEFAULT_ROOT) -> str:
+def _run_cmd(args: list[str], cwd: str = DEFAULT_ROOT) -> str:
     """Executes subprocess quietly and returns stripped stdout on exit 0."""
     try:
         res = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=12)
         return res.stdout.strip() if res.returncode == 0 else ""
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return ""
 
 
-def _parse_label_names(issue: Dict[str, Any]) -> List[str]:
+def _parse_label_names(issue: dict[str, Any]) -> list[str]:
     """Extracts label names from GitHub JSON label objects or strings."""
-    names: List[str] = []
+    names: list[str] = []
     for item in issue.get("labels", []) or []:
         name = item.get("name", "") if isinstance(item, dict) else str(item)
         if name:
@@ -373,7 +387,7 @@ def _parse_label_names(issue: Dict[str, Any]) -> List[str]:
     return names
 
 
-def extract_severity(labels: List[str]) -> Dict[str, Any]:
+def extract_severity(labels: list[str]) -> SeveritySpec:
     """
     [WHAT]
     Resolves the highest-urgency severity tier (S0 Blocker .. S5 Polish) from labels.
@@ -393,7 +407,7 @@ def extract_severity(labels: List[str]) -> Dict[str, Any]:
     return min(found, key=lambda s: s["rank"]) if found else _SEV_BY_KEY["normal"]
 
 
-def extract_points(labels: List[str]) -> int:
+def extract_points(labels: list[str]) -> int:
     """
     [WHAT]
     Extracts numeric point reward from `pts:<N>` or `bounty:<tier>` labels.
@@ -418,7 +432,7 @@ def extract_points(labels: List[str]) -> int:
     return 10
 
 
-def _ensure_member(roster: Dict[str, Dict[str, Any]], handle: str) -> Dict[str, Any]:
+def _ensure_member(roster: dict[str, dict[str, Any]], handle: str) -> dict[str, Any]:
     if handle not in roster:
         roster[handle] = {
             "handle": handle,
@@ -436,8 +450,13 @@ def _ensure_member(roster: Dict[str, Dict[str, Any]], handle: str) -> Dict[str, 
     return roster[handle]
 
 
-def _resolve_issue_owners(issue: Dict[str, Any]) -> List[str]:
-    owners = [a.get("login") for a in (issue.get("assignees") or []) if isinstance(a, dict) and a.get("login")]
+def _resolve_issue_owners(issue: dict[str, Any]) -> list[str]:
+    owners: list[str] = []
+    for assignee in issue.get("assignees") or []:
+        if isinstance(assignee, dict):
+            login = assignee.get("login")
+            if isinstance(login, str) and login:
+                owners.append(login)
     for lbl in _parse_label_names(issue):
         if lbl.lower().startswith("rework:"):
             blame = lbl.split(":", 1)[1].strip().lstrip("@")
@@ -446,7 +465,7 @@ def _resolve_issue_owners(issue: Dict[str, Any]) -> List[str]:
     return owners or ["unassigned"]
 
 
-def compute_roster(issues: List[Dict[str, Any]], prs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def compute_roster(issues: list[dict[str, Any]], prs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """
     [WHAT]
     Computes contributor accountability metrics, points, severities, and rework penalties.
@@ -454,7 +473,7 @@ def compute_roster(issues: List[Dict[str, Any]], prs: List[Dict[str, Any]]) -> L
     [WHY]
     Shows clearly who delivered Blocker/Critical fixes, open load, and reopen regressions.
     """
-    roster: Dict[str, Dict[str, Any]] = {}
+    roster: dict[str, dict[str, Any]] = {}
     for issue in issues:
         labels = _parse_label_names(issue)
         sev = extract_severity(labels)
@@ -493,7 +512,7 @@ def compute_roster(issues: List[Dict[str, Any]], prs: List[Dict[str, Any]]) -> L
     return rows
 
 
-def collect_team_stats(fixture_path: Optional[str] = None, cache_path: str = CACHE_PATH) -> Dict[str, Any]:
+def collect_team_stats(fixture_path: str | None = None, cache_path: str = CACHE_PATH) -> dict[str, Any]:
     """
     [WHAT]
     Fetches repo issues & PRs via 1 batched `gh api graphql` call (or JSON fixture)
@@ -526,12 +545,10 @@ def collect_team_stats(fixture_path: Optional[str] = None, cache_path: str = CAC
         )
         raw_gql = _run_cmd(["gh", "api", "graphql", "-f", f"query={gql_query}"])
         if raw_gql:
-            try:
+            with contextlib.suppress(ValueError, TypeError, KeyError):
                 parsed = parse_graphql_payload(json.loads(raw_gql), repo=repo, branch=branch)
                 save_cached_stats(parsed, cache_path)
                 return parsed
-            except Exception:
-                pass
 
     user = _run_cmd(["gh", "api", "user", "--jq", ".login"]) or _run_cmd(["git", "config", "user.name"]) or "developer"
     raw_issues = _run_cmd(["gh", "issue", "list", "--state", "all", "--limit", "150", "--json", "number,title,state,labels,assignees,createdAt,closedAt"])
@@ -547,7 +564,7 @@ def collect_team_stats(fixture_path: Optional[str] = None, cache_path: str = CAC
     return out
 
 
-def _short_age(iso_ts: Optional[str]) -> str:
+def _short_age(iso_ts: str | None) -> str:
     if not iso_ts:
         return "-"
     try:
@@ -558,11 +575,11 @@ def _short_age(iso_ts: Optional[str]) -> str:
         if secs < 86400:
             return f"{secs // 3600}h"
         return f"{secs // 86400}d"
-    except Exception:
+    except ValueError:
         return "-"
 
 
-def _braille_sparkline(values: List[int], width: int, theme: Dict[str, Any], use_color: bool) -> str:
+def _braille_sparkline(values: list[int], width: int, theme: ThemeSpec, use_color: bool) -> str:
     if not values:
         values = [1, 2, 1, 3, 2, 4, 3, 2, 1, 2]
     max_v = max(values) or 1
@@ -577,9 +594,9 @@ def _braille_sparkline(values: List[int], width: int, theme: Dict[str, Any], use
     return "".join(out)
 
 
-def _btop_meter(value: int, max_val: int, width: int, theme: Dict[str, Any], use_color: bool) -> str:
+def _btop_meter(value: int, max_val: int, width: int, theme: ThemeSpec, use_color: bool) -> str:
     ratio = min(1.0, max(0.0, value / max_val)) if max_val > 0 else 0.0
-    filled = int(round(ratio * width))
+    filled = round(ratio * width)
     c_low, c_mid, c_hi = theme["meter"]
     dim = _rgb(86, 95, 137, use_color)
     rst = _rst(use_color)
@@ -615,7 +632,7 @@ def _pts_color(pts: int, use_color: bool) -> str:
     return _rgb(138, 146, 178, use_color)
 
 
-def _build_box(title: str, subtitle: str, body: List[str], width: int, border_rgb: tuple, use_color: bool) -> List[str]:
+def _build_box(title: str, subtitle: str, body: list[str], width: int, border_rgb: Rgb, use_color: bool) -> list[str]:
     inner = max(12, width - 2)
     bcol = _rgb(*border_rgb, use_color)
     tcol = _rgb(232, 236, 250, use_color)
@@ -638,12 +655,12 @@ def _build_box(title: str, subtitle: str, body: List[str], width: int, border_rg
 
 
 def render_snapshot(
-    data: Dict[str, Any],
+    data: dict[str, Any],
     width: int = 120,
     height: int = 24,
     selected_idx: int = 0,
     use_color: bool = True,
-    theme_state: Optional[Dict[str, Any]] = None,
+    theme_state: dict[str, Any] | None = None,
     status_msg: str = "",
     syncing: bool = False,
 ) -> str:
@@ -763,7 +780,7 @@ def render_snapshot(
     box3 = _build_box("³issues", "[o]New [c]Claim [x]Reopen", issue_body[:issues_body_h], right_w, theme["issues_border"], use_color)
 
     # Panel 4: PRs (distinct violet/magenta border)
-    pr_body: List[str] = []
+    pr_body: list[str] = []
     if not prs:
         pr_body.append(f"{dim}(No pull requests — press [p] to open PR cleanly){rst}")
     for pr in prs[:prs_body_h]:
@@ -799,7 +816,7 @@ def render_snapshot(
     return "\n".join(grid_rows[:height])
 
 
-def _read_key_nonblocking(fd: int, timeout: float = 0.12) -> Optional[str]:
+def _read_key_nonblocking(fd: int, timeout: float = 0.12) -> str | None:
     """Polls stdin cleanly so background GraphQL updates trigger instant UI redraws."""
     ready, _, _ = select.select([fd], [], [], timeout)
     if not ready:
@@ -815,7 +832,7 @@ def _read_key_nonblocking(fd: int, timeout: float = 0.12) -> Optional[str]:
     return ch
 
 
-def _run_interactive_tui(initial_data: Dict[str, Any], fixture_path: Optional[str]) -> None:
+def _run_interactive_tui(initial_data: dict[str, Any], fixture_path: str | None) -> None:
     """Runs fast cache-first TrueColor btop loop with async GraphQL updates and Color Wheel."""
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
