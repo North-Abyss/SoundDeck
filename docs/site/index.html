@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en" data-theme="sounddeck-clay-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      SoundDeck — Native Linux PipeWire Router & Multi-Output Delay Sync
+    </title>
+    <meta
+      name="description"
+      content="Lightweight native C11 + PipeWire + GTK3 audio router, echo-free multi-output delay synchronizer, Quick-Switch mini player, and daemon for Linux."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%23a855f7'/%3E%3Cstop offset='100%25' stop-color='%232ec27e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%230b1020'/%3E%3Crect x='14' y='24' width='8' height='16' rx='4' fill='url(%23g)'/%3E%3Crect x='28' y='14' width='8' height='36' rx='4' fill='url(%23g)'/%3E%3Crect x='42' y='20' width='8' height='24' rx='4' fill='url(%23g)'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="nav-wrap">
+      <div class="container">
+        <nav class="nav-bar" aria-label="Primary Navigation">
+          <a class="brand" href="#top">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span
+              >SoundDeck
+              <span class="mono" style="opacity: 0.65; font-size: 0.82rem"
+                >v1.0.0</span
+              ></span
+            >
+          </a>
+          <div class="nav-links">
+            <a href="#install">Quick Install</a>
+            <a href="#features">Features</a>
+            <a href="#distros">Distro Guide</a>
+            <a href="#cli">CLI &amp; Modes</a>
+            <a
+              href="https://github.com/North-Abyss/SoundDeck"
+              target="_blank"
+              rel="noopener"
+              >GitHub</a
+            >
+          </div>
+          <div class="nav-actions">
+            <button
+              id="theme-toggle"
+              class="clay-btn"
+              type="button"
+              aria-label="Toggle Light or Dark Theme"
+            >
+              Light Theme
+            </button>
+            <a
+              class="clay-btn primary"
+              href="https://github.com/North-Abyss/SoundDeck/releases/latest"
+              target="_blank"
+              rel="noopener"
+              >Releases</a
+            >
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <main id="top" class="container">
+      <!-- Hero -->
+      <section class="hero" id="install">
+        <div>
+          <div class="badge-row">
+            <span class="pill blue">C11 + GTK3 Native</span>
+            <span class="pill purple">PipeWire &amp; WirePlumber</span>
+            <span class="pill green">0–500 ms BT Sync</span>
+            <span class="pill amber">Works with qpwgraph</span>
+          </div>
+          <h1>
+            Route Linux audio
+            <span class="gradient-text">without node-graph spaghetti.</span>
+          </h1>
+          <p class="hero-sub">
+            Copy, paste, done. SoundDeck gives you per-app volume &amp; output
+            switching, echo-free multi-speaker delay sync, a compact
+            Quick-Switch mini player, and a background daemon — styled natively
+            for GNOME, KDE, XFCE, Sway, and Hyprland.
+          </p>
+
+          <div class="clay-card install-box">
+            <div class="mode-pills" role="group" aria-label="Install Preset">
+              <button
+                class="mode-chip active"
+                type="button"
+                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash"
+                data-hint="Detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or Arch (.tar.gz), verifies SHA256, installs PipeWire/GTK3 runtime deps, and starts sounddeckd."
+              >
+                One-Paste Install
+              </button>
+              <button
+                class="mode-chip"
+                type="button"
+                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user"
+                data-hint="Rootless install into ~/.local/bin and ~/.config/systemd/user — zero sudo required."
+              >
+                Rootless (--user)
+              </button>
+              <button
+                class="mode-chip"
+                type="button"
+                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --quick"
+                data-hint="Installs SoundDeck and immediately opens the compact Quick-Switch mini-player."
+              >
+                Install + Quick Switch
+              </button>
+              <button
+                class="mode-chip"
+                type="button"
+                data-cmd="curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --background"
+                data-hint="Installs SoundDeck and keeps sounddeck-ui warm in the background for instant reopen."
+              >
+                Install + Background
+              </button>
+            </div>
+            <div class="cmd-row">
+              <code id="install-cmd"
+                >curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh |
+                bash</code
+              >
+              <button id="copy-install" class="clay-btn primary" type="button">
+                Copy
+              </button>
+            </div>
+            <p id="install-hint" class="cmd-hint">
+              Detects Ubuntu/Debian (.deb), Fedora/openSUSE (.rpm), or Arch
+              (.tar.gz), verifies SHA256, installs PipeWire/GTK3 runtime deps,
+              and starts sounddeckd.
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick-Switch / Media-Player Style Preview Card -->
+        <aside
+          class="clay-card mini-player"
+          aria-label="Quick Switch Mini Player Preview"
+        >
+          <div class="mini-header">
+            <div>
+              <div class="mini-title">Quick Switch • Media Mode</div>
+              <div
+                class="mono"
+                style="font-size: 0.76rem; color: var(--theme-text-muted)"
+              >
+                sounddeck-ui --quick / --background
+              </div>
+            </div>
+            <span class="pill green">sounddeckd active</span>
+          </div>
+          <div class="mini-speakers">
+            <span class="speaker-pill active">Bluetooth P9 (Default)</span>
+            <span class="speaker-pill">Built-in Speakers</span>
+            <span class="speaker-pill">Multi-Out (+220 ms)</span>
+          </div>
+          <div class="stream-item purple">
+            <div class="stream-top">
+              <span>mpv — Harmony Mix</span>
+              <span class="mono">85% → P9</span>
+            </div>
+            <div class="fake-slider"><span style="width: 62%"></span></div>
+          </div>
+          <div class="stream-item">
+            <div class="stream-top">
+              <span>Firefox — YouTube</span>
+              <span class="mono">100% → Built-in</span>
+            </div>
+            <div class="fake-slider"><span style="width: 74%"></span></div>
+          </div>
+          <p
+            style="
+              margin: 0;
+              font-size: 0.82rem;
+              color: var(--theme-text-muted);
+            "
+          >
+            Hold <strong>Ctrl</strong> on any slider for exact
+            <strong>5%</strong> steps; close with
+            <strong>Background Mode</strong> enabled for instant reopen.
+          </p>
+        </aside>
+      </section>
+
+      <!-- Screenshots -->
+      <section class="section" id="screenshots">
+        <div class="section-head">
+          <h2>Native GNOME List &amp; Color-Coded Grid</h2>
+          <p>
+            Inherits Yaru, Adwaita, and Breeze light/dark themes automatically,
+            with optional Calendar-style color accents.
+          </p>
+        </div>
+        <div class="grid-2">
+          <div class="clay-card shot-card">
+            <figure>
+              <img
+                src="assets/sounddeck-list.png"
+                alt="SoundDeck List View showing collapsible drawers and color accents"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>List View:</strong> Collapsible Outputs &amp;
+                Microphones drawers, per-app output dropdown, and loopback
+                feedback routing.
+              </figcaption>
+            </figure>
+          </div>
+          <div class="clay-card shot-card">
+            <figure>
+              <img
+                src="assets/sounddeck-grid.png"
+                alt="SoundDeck Color-Coded Compact Grid View"
+                loading="lazy"
+              />
+              <figcaption>
+                <strong>Color-Coded Grid:</strong> Vertical tiles tinted by
+                speaker type — Wired (Blue), Bluetooth (Purple), Multi-Output
+                (Green), Mic (Amber).
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Features -->
+      <section class="section" id="features">
+        <div class="section-head">
+          <h2>Built for Everyday PipeWire Control</h2>
+          <p>
+            Zero Python runtime bloat, zero blocking UI freezes (<span
+              class="mono"
+              >GTask</span
+            >
+            async IPC), and clean cleanup on exit.
+          </p>
+        </div>
+        <div class="grid-4">
+          <article class="clay-card feature-card">
+            <span class="pill blue">Apps &amp; Quick Switch</span>
+            <h3>Per-Stream Routing &amp; Mini Player</h3>
+            <p>
+              Switch an app's speaker without touching system defaults, tune
+              0–150% volume with 100%/150% detents, or toggle
+              <code>sounddeck-ui --quick</code> for a compact media switcher.
+            </p>
+          </article>
+          <article class="clay-card feature-card">
+            <span class="pill green">Echo-Free Multi-Output</span>
+            <h3>0–500 ms Per-Speaker Delay Sync</h3>
+            <p>
+              Stream to 2+ speakers simultaneously using virtual
+              <code>sounddeck_multi_out</code> +
+              <code>pw-loopback --delay</code> workers so wired speakers wait
+              for Bluetooth without echo.
+            </p>
+          </article>
+          <article class="clay-card feature-card">
+            <span class="pill purple">Background Daemon</span>
+            <h3>Profiles, Priority &amp; BT Auto-Apply</h3>
+            <p>
+              <code>sounddeckd</code> monitors <code>pactl subscribe</code> in
+              the background, applies your fallback speaker rank, and auto-loads
+              saved scenes when Bluetooth headphones connect.
+            </p>
+          </article>
+          <article class="clay-card feature-card">
+            <span class="pill amber">Audio Protection</span>
+            <h3>Stop Notification Ducking &amp; Keep qpwgraph</h3>
+            <p>
+              Disable WirePlumber alert dimming in one click (<code
+                >linking.role-based.duck-level 1.0</code
+              >) while keeping full compatibility alongside
+              <code>qpwgraph</code>.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Distro & Dependencies Guide -->
+      <section class="section" id="distros">
+        <div class="section-head">
+          <h2>Linux Distribution &amp; Dependency Guide</h2>
+          <p>
+            Requires Linux with
+            <strong>PipeWire + WirePlumber + pipewire-pulse</strong> (Ubuntu
+            22.10+, Debian 12+, Fedora 36+, Arch, openSUSE Tumbleweed).
+          </p>
+        </div>
+
+        <div class="clay-card">
+          <div
+            class="distro-tabs"
+            role="tablist"
+            aria-label="Linux Distribution Install Tabs"
+          >
+            <button
+              class="tab-btn"
+              role="tab"
+              aria-selected="true"
+              data-tab="ubuntu"
+            >
+              Ubuntu / Debian / Mint
+            </button>
+            <button
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="fedora"
+            >
+              Fedora / RHEL / openSUSE
+            </button>
+            <button
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="arch"
+            >
+              Arch / Manjaro / EndeavourOS
+            </button>
+            <button
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="user"
+            >
+              Rootless (--user)
+            </button>
+            <button
+              class="tab-btn"
+              role="tab"
+              aria-selected="false"
+              data-tab="source"
+            >
+              Build from Source
+            </button>
+          </div>
+
+          <div id="tab-ubuntu" class="distro-panel active" role="tabpanel">
+            <p style="margin: 0">
+              <strong>Automatic install:</strong> downloads verified
+              <code>.deb</code> and installs <code>libgtk-3-0</code>,
+              <code>pipewire-bin</code>, <code>wireplumber</code>,
+              <code>pulseaudio-utils</code> automatically.
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
+
+# Manual .deb runtime dependencies (if installing offline):
+sudo apt update && sudo apt install -y libgtk-3-0 pipewire-bin wireplumber pulseaudio-utils</code></pre>
+          </div>
+
+          <div id="tab-fedora" class="distro-panel" role="tabpanel">
+            <p style="margin: 0">
+              <strong>Fedora / RHEL / openSUSE:</strong> installs verified
+              <code>.rpm</code> with <code>gtk3</code>,
+              <code>pipewire-utils</code>, <code>wireplumber</code>, and
+              <code>pulseaudio-utils</code>.
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
+
+# Manual Fedora dependencies:
+sudo dnf install -y gtk3 pipewire-utils wireplumber pulseaudio-utils</code></pre>
+          </div>
+
+          <div id="tab-arch" class="distro-panel" role="tabpanel">
+            <p style="margin: 0">
+              <strong>Arch / Manjaro / EndeavourOS:</strong> installs runtime
+              PipeWire + GTK3 packages via <code>pacman</code> and extracts the
+              portable <code>.tar.gz</code>.
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
+
+# Manual Arch dependencies:
+sudo pacman -S --needed gtk3 pipewire pipewire-pulse wireplumber</code></pre>
+          </div>
+
+          <div id="tab-user" class="distro-panel" role="tabpanel">
+            <p style="margin: 0">
+              <strong>Zero-sudo user install:</strong> installs binaries into
+              <code>~/.local/bin</code>, desktop entry into
+              <code>~/.local/share/applications</code>, and systemd unit into
+              <code>~/.config/systemd/user/</code>.
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user
+export PATH="$HOME/.local/bin:$PATH"
+systemctl --user enable --now sounddeckd.service</code></pre>
+          </div>
+
+          <div id="tab-source" class="distro-panel" role="tabpanel">
+            <p style="margin: 0">
+              <strong>Build from source (C11 + CMake 3.20+):</strong> ideal for
+              <code>aarch64</code>, NixOS, Void, or contributors.
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --from-source
+
+# Or clone manually (Ubuntu/Debian build deps):
+sudo apt install -y build-essential cmake pkg-config libgtk-3-dev pipewire-bin wireplumber pulseaudio-utils
+git clone https://github.com/North-Abyss/SoundDeck.git && cd SoundDeck
+./run.sh --test && ./run.sh --build</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLI, Quick Switch & Troubleshooting -->
+      <section class="section" id="cli">
+        <div class="grid-2">
+          <div class="clay-card">
+            <h2 style="margin-top: 0; font-size: 1.35rem">
+              CLI &amp; Background Modes
+            </h2>
+            <pre
+              class="code-block"
+            ><code>sounddeck-ui --quick        # Compact Quick-Switch mini player
+sounddeck-ui --background   # Keep UI warm in background
+sounddeck-ui --quit         # Exit background UI instance
+
+sounddeck status
+sounddeck vol mpv 85
+sounddeck route mpv alsa_output.pci-0000_00_1f.3.analog-stereo
+sounddeck multi alsa_output.pci-0000_00_1f.3.analog-stereo:220 bluez_output.41:42:A1:23:DE:57:0
+sounddeck multi off</code></pre>
+          </div>
+
+          <div class="clay-card">
+            <h2 style="margin-top: 0; font-size: 1.35rem">
+              Troubleshooting &amp; Clean Uninstall
+            </h2>
+            <p
+              style="
+                margin-top: 0;
+                color: var(--theme-text-muted);
+                font-size: 0.93rem;
+              "
+            >
+              <strong>Daemon check:</strong> run
+              <code>systemctl --user status sounddeckd</code> or
+              <code>sounddeckd --ensure</code>.<br />
+              <strong>Ubuntu 20.04 / Debian 11:</strong> legacy PulseAudio-only
+              releases lack <code>pw-dump</code> and <code>pw-loopback</code>;
+              upgrade to PipeWire or Ubuntu 22.10+.<br />
+              <strong>Clean uninstall:</strong> removes binaries, desktop file,
+              and user daemon cleanly:
+            </p>
+            <pre
+              class="code-block"
+            ><code>curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall</code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container footer">
+      <span
+        >SoundDeck — MIT License · Built in C11 + PipeWire + GTK3 by
+        <a
+          href="https://north-abyss.github.io/Portfolio"
+          target="_blank"
+          rel="noopener"
+          ><strong>North-Abyss</strong></a
+        ></span
+      >
+      <span
+        ><a href="install.sh">install.sh</a> ·
+        <a
+          href="https://github.com/North-Abyss/SoundDeck"
+          target="_blank"
+          rel="noopener"
+          >Source Repository</a
+        ></span
+      >
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

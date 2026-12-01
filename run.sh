@@ -451,14 +451,21 @@ detect_and_run() {
                 cmake --build build -j"$(nproc)"
                 ;;
             test)
-                cmake -B build -DCMAKE_BUILD_TYPE=Debug
-                cmake --build build -j"$(nproc)"
-                local ctest_flags="--output-on-failure"
-                [[ "$TEST_QUIET" == true ]] && ctest_flags="--output-on-failure -Q"
-                if [[ -n "$TEST_ONLY" ]]; then
-                    ctest --test-dir build -R "$TEST_ONLY" $ctest_flags
+                if [[ -n "$TEST_ONLY" && "$TEST_ONLY" == *.py ]]; then
+                    python3 -m unittest "$TEST_ONLY"
                 else
-                    ctest --test-dir build $ctest_flags
+                    cmake -B build -DCMAKE_BUILD_TYPE=Debug
+                    cmake --build build -j"$(nproc)"
+                    local ctest_flags="--output-on-failure"
+                    [[ "$TEST_QUIET" == true ]] && ctest_flags="--output-on-failure -Q"
+                    if [[ -n "$TEST_ONLY" ]]; then
+                        ctest --test-dir build -R "$TEST_ONLY" $ctest_flags
+                    else
+                        ctest --test-dir build $ctest_flags
+                        if command -v python3 >/dev/null 2>&1 && [[ -d "tests/unit" ]] && compgen -G "tests/unit/test_*.py" > /dev/null; then
+                            python3 -m unittest discover -s tests/unit -p "test_*.py"
+                        fi
+                    fi
                 fi
                 ;;
         esac

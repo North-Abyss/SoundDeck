@@ -139,7 +139,7 @@ def start_mock_server(sock_path: str, stop_evt: threading.Event, received_cmds: 
     return t
 
 
-def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085) -> int:
+def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085, quick_mode: bool = False) -> int:
     """
     [WHAT] Launches broadwayd and sounddeck-ui against the mock socket and verifies rendering.
     [WHY] Confirms native GTK3 UI launches cleanly and serves live HTML5 UI on Broadway.
@@ -161,8 +161,9 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085) -> int:
         env["GDK_BACKEND"] = "broadway"
         env["BROADWAY_DISPLAY"] = ":5"
         env["SOUNDDECK_SOCKET"] = sock_path
+        cmd = ["./build/sounddeck-ui", "--quick"] if quick_mode else ["./build/sounddeck-ui"]
         ui_proc = subprocess.Popen(
-            ["./build/sounddeck-ui"],
+            cmd,
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -187,7 +188,11 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085) -> int:
             ui_proc.wait(timeout=3)
         if broadway_proc.poll() is None:
             broadway_proc.terminate()
-            broadway_proc.wait(timeout=3)
+            try:
+                broadway_proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                broadway_proc.kill()
+                broadway_proc.wait()
         stop_evt.set()
         srv_thread.join(timeout=2)
         if os.path.exists(sock_path):
@@ -196,9 +201,12 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085) -> int:
 
 if __name__ == "__main__":
     keep = 0.0
+    quick = False
     for arg in sys.argv[1:]:
         if arg == "--grid":
             MOCK_STATE["config"]["ui_layout"] = "grid"
+        elif arg == "--quick":
+            quick = True
         else:
             keep = float(arg)
-    sys.exit(run_e2e(keep_alive_sec=keep))
+    sys.exit(run_e2e(keep_alive_sec=keep, quick_mode=quick))

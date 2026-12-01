@@ -1,15 +1,45 @@
 # SoundDeck
 
-**SoundDeck** is a lightweight native Linux **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, and Bluetooth profile daemon — built to work seamlessly alongside **`qpwgraph`**.
+**SoundDeck** is a lightweight native Linux **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, Quick-Switch mini player, and Bluetooth profile daemon — built to work seamlessly alongside **`qpwgraph`**.
 
-Instead of wrestling with node-graph wires just to change an app's speaker, fix Bluetooth audio echo, or stop notifications from ducking your music, SoundDeck gives you an instant native GNOME interface, a fast terminal CLI (`sounddeck`), and a background daemon (`sounddeckd`).
+Instead of wrestling with node-graph wires just to change an app's speaker, fix Bluetooth audio echo, or stop notifications from ducking your music, SoundDeck gives you an instant native GNOME interface (including compact `--quick` and `--background` modes), a fast terminal CLI (`sounddeck`), and a background daemon (`sounddeckd`).
+
+> **Website & Distro Setup Guide:** [https://north-abyss.github.io/SoundDeck/](https://north-abyss.github.io/SoundDeck/)
+
+---
+
+## One-Paste Linux Install (`curl`)
+
+Copy and paste into any Linux terminal running PipeWire + WirePlumber (`Ubuntu 22.10+`, `Debian 12+`, `Fedora 36+`, `Arch`, `openSUSE Tumbleweed`):
+
+```bash
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
+```
+
+Optional installer presets:
+
+```bash
+# Rootless install into ~/.local/bin (no sudo required)
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --user
+
+# Install and immediately launch Quick-Switch mini player mode
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --quick
+
+# Install and start UI warm in background mode
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --background
+
+# Clean uninstall
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall
+```
 
 ---
 
 ## Features
 
-- **Apps & Routing (Tab 1):**
+- **Apps, Quick-Switch Mini Player & Background Mode (Tab 1):**
   - Per-stream output selector (`GtkComboBox`), mute toggle, and `0–150%` volume sliders.
+  - **Quick-Switch (`sounddeck-ui --quick`):** Compact media-player style switcher with quick speaker pills and active playback sliders.
+  - **Background Mode (`sounddeck-ui --background`):** Keeps `sounddeck-ui` warm in the background and hides cleanly on window close for instant reopen (`sounddeck-ui --quit` exits completely).
   - **Precision Sliders:** Smooth `1%` drag with gentle snap detents at **`100%`** and **`150%`**, plus **`Ctrl` + drag/scroll** for exact **`5%` multiples** (`5, 10, 15, ...`).
   - **Collapsible Drawers:** Fold/unfold **Outputs** and **Microphones & Inputs** cleanly.
   - **Loopback / Feedback Routing:** Route any playback app (`pw-link` by port ID) or microphone (`pactl load-module module-loopback`) to an additional output sink.
@@ -29,27 +59,30 @@ Instead of wrestling with node-graph wires just to change an app's speaker, fix 
 
 ## Screenshots
 
-| List View (Collapsible Drawers & Color Accents) | Color-Coded Compact Grid View |
-| :---: | :---: |
+|    List View (Collapsible Drawers & Color Accents)     |             Color-Coded Compact Grid View              |
+| :----------------------------------------------------: | :----------------------------------------------------: |
 | ![SoundDeck List View](docs/assets/sounddeck-list.png) | ![SoundDeck Grid View](docs/assets/sounddeck-grid.png) |
 
 ---
 
-## Quick Start
+## Quick Start (Build from Source)
 
 ### Dependencies (Ubuntu / Debian)
+
 ```bash
 sudo apt install build-essential cmake pkg-config libgtk-3-dev pipewire-bin wireplumber pulseaudio-utils
 ```
 
 ### Build, Test & Run
+
 ```bash
-./run.sh --test     # Compile and run CTest unit suites
+./run.sh --test     # Compile and run CTest + script unit suites
 ./run.sh --build    # Build Release binaries (sounddeckd, sounddeck, sounddeck-ui)
 ./run.sh --dev      # Start sounddeckd + launch GTK3 UI
 ```
 
 ### Build & Install `.deb` / Portable `.tar.gz`
+
 ```bash
 ./run.sh --package linux
 sudo apt install ./dist/sounddeck_1.0.0_amd64.deb
@@ -63,14 +96,15 @@ Pre-built **`.deb`**, **`.rpm`**, and **`.tar.gz`** archives are also published 
 
 SoundDeck works on any Linux distribution running **PipeWire + WirePlumber + `pipewire-pulse`**:
 
-| Distribution | Package / Install Method | Status |
-| :--- | :--- | :--- |
-| **Ubuntu 22.10+ / Debian 12+ / Pop!_OS / Mint 22+** | `.deb` package (`sudo apt install ./sounddeck_*.deb`) | Supported |
-| **Fedora 36+ / RHEL / openSUSE Tumbleweed** | `.rpm` package (`sudo dnf install ./sounddeck-*.rpm`) | Supported |
-| **Arch / Manjaro / EndeavourOS / Void / NixOS** | Portable `.tar.gz` or `cmake -B build && cmake --build build` | Supported |
-| **Older PulseAudio-only distros (Ubuntu 20.04, Debian 11)** | Missing `pw-dump`, `wpctl`, `pw-loopback` | Not supported |
+| Distribution                                                | Package / Install Method                                                   | Status        |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------- | :------------ |
+| **Ubuntu 22.10+ / Debian 12+ / Pop!\_OS / Mint 22+**        | `.deb` via `install.sh` or `sudo apt install ./sounddeck_*.deb`            | Supported     |
+| **Fedora 36+ / RHEL / openSUSE Tumbleweed**                 | `.rpm` via `install.sh` or `sudo dnf install ./sounddeck-*.rpm`            | Supported     |
+| **Arch / Manjaro / EndeavourOS / Void / NixOS**             | `install.sh` portable `.tar.gz` or `cmake -B build && cmake --build build` | Supported     |
+| **Older PulseAudio-only distros (Ubuntu 20.04, Debian 11)** | Missing `pw-dump`, `wpctl`, `pw-loopback`                                  | Not supported |
 
 ### Desktop Environments (Wayland & X11)
+
 - **GNOME / Ubuntu (Yaru / Adwaita):** Inherits your active light or dark GTK3 theme natively.
 - **KDE Plasma:** Automatically styled by `breeze-gtk` (Wayland & X11).
 - **XFCE, Cinnamon, MATE, Budgie, LXQt:** Full native GTK3 integration.
@@ -105,13 +139,15 @@ src/
 ├── backend/                # sounddeckd Unix socket server, pactl subscribe monitor, atomic profiles.json
 ├── frontend/
 │   ├── cli/                # sounddeck CLI
-│   └── gui/                # Non-blocking GTask GTK3 UI (ui_window.c, ipc_client.c)
+│   └── gui/                # Non-blocking GTask GTK3 UI (ui_window.c, ipc_client.c, --quick/--background)
 └── themes/tokens/          # Semantic GTK3 CSS + Calendar color accents (gtk_semantic.css)
 ```
 
 ### Automated UI Verification (`broadwayd`)
+
 ```bash
-./scripts/dev/verify_ui.sh   # Launches GTK3 Broadway HTML5 backend against an isolated mock daemon
+./scripts/dev/verify_ui.sh           # Launches GTK3 Broadway HTML5 backend against an isolated mock daemon
+./scripts/dev/verify_ui.sh --quick   # Verifies Quick-Switch mini player layout
 ```
 
 ---

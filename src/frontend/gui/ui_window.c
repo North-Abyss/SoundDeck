@@ -20,10 +20,14 @@
 #include <string.h>
 
 typedef struct {
+    GtkApplication *app;
     GtkWidget *window;
     GtkWidget *stack;
+    GtkWidget *header_switcher;
     GtkWidget *status_label;
     GtkWidget *layout_btn;
+    GtkWidget *quick_btn;
+    GtkWidget *bg_btn;
     GtkWidget *apps_box;
     GtkWidget *multi_box;
     GtkWidget *profiles_box;
@@ -51,6 +55,9 @@ typedef struct {
     bool prevent_ducking;
     bool outputs_expanded;
     bool inputs_expanded;
+    bool quick_mode;
+    bool background_mode;
+    bool app_held;
     bool destroyed;
     gint ref_count;
 } SdUiApp;
@@ -522,6 +529,32 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonVal
     const SdJsonValue *strs = sd_json_get(snap, "streams");
     const SdJsonValue *loops = sd_json_get(snap, "loopbacks");
 
+    if (ui->quick_mode) {
+        GtkWidget *qh = gtk_label_new("Quick Output Switch");
+        gtk_label_set_xalign(GTK_LABEL(qh), 0.0);
+        add_class(qh, "sounddeck-section-title");
+        gtk_box_pack_start(GTK_BOX(ui->apps_box), qh, FALSE, FALSE, 0);
+
+        GtkWidget *qflow = gtk_flow_box_new();
+        gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(qflow), GTK_SELECTION_NONE);
+        gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(qflow), 6);
+        gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(qflow), 6);
+        for (const SdJsonValue *d = devs ? devs->child : NULL; d; d = d->next) {
+            if (sd_json_get_int(d, "kind", 0) != 0 || sd_json_get_bool(d, "is_virtual", false)) continue;
+            const char *name = sd_json_get_str(d, "name", "");
+            const char *desc = sd_json_get_str(d, "description", name);
+            bool is_def = sd_json_get_bool(d, "is_default", false);
+            GtkWidget *btn = gtk_button_new_with_label(desc);
+            if (is_def) add_class(btn, "suggested-action");
+            RowCtx *rc_q = g_new0(RowCtx, 1);
+            rc_q->ui = ui;
+            snprintf(rc_q->name, sizeof(rc_q->name), "%s", name);
+            g_signal_connect_data(btn, "clicked", G_CALLBACK(on_set_default_clicked), rc_q, on_row_ctx_destroy, 0);
+            gtk_flow_box_insert(GTK_FLOW_BOX(qflow), btn, -1);
+        }
+        gtk_box_pack_start(GTK_BOX(ui->apps_box), qflow, FALSE, FALSE, 0);
+    }
+
     /* 1. Active Streams */
     GtkWidget *s_hdr = gtk_label_new("Active Audio Streams");
     gtk_label_set_xalign(GTK_LABEL(s_hdr), 0.0);
@@ -579,7 +612,7 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonVal
             gtk_box_pack_start(GTK_BOX(card), top, FALSE, FALSE, 0);
             gtk_box_pack_start(GTK_BOX(card), build_volume_row(ui, nid, vol, muted), FALSE, FALSE, 0);
 
-            if (kind == 0) {
+            if (kind == 0 && !ui->quick_mode) {
                 GtkWidget *exp = gtk_expander_new("Loopback / Feedback");
                 GtkWidget *fbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
                 GtkWidget *fcombo = gtk_combo_box_text_new();
@@ -597,6 +630,10 @@ static void build_apps_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonVal
             add_card_to_container(ui, s_cont, card);
         }
         gtk_box_pack_start(GTK_BOX(ui->apps_box), s_cont, FALSE, FALSE, 0);
+    }
+
+    if (ui->quick_mode) {
+        return;
     }
 
     /* Count outputs & inputs for collapsible dropdown sections */
@@ -1318,7 +1355,9 @@ static void on_snapshot_done(GObject *src, GAsyncResult *res, gpointer data) {
     build_profiles_tab(ui, snap, cfg);
     ui->suppressing_signals = false;
 
-    gtk_widget_show_all(ui->window);
+    gtk_widget_show_all(ui->apps_box);
+    gtk_widget_show_all(ui->multi_box);
+    gtk_widget_show_all(ui->profiles_box);
 }
 
 static void refresh_ui(SdUiApp *ui) {
@@ -1387,15 +1426,103 @@ static void on_refresh_clicked(GtkButton *btn, gpointer data) {
     set_status((SdUiApp *)data, "Refreshing PipeWire state...");
 }
 
+static void apply_quick_mode_ui(SdUiApp *ui) {
+    if (!ui || ui->destroyed) return;
+    if (ui->header_switcher) {
+        gtk_widget_set_visible(ui->header_switcher, !ui->quick_mode);
+    }
+    if (ui->layout_btn) {
+        gtk_widget_set_visible(ui->layout_btn, !ui->quick_mode);
+    }
+    if (ui->quick_mode) {
+        gtk_stack_set_visible_child_name(GTK_STACK(ui->stack), "apps");
+        gtk_window_resize(GTK_WINDOW(ui->window), 440, 390);
+        set_status(ui, "Quick Switch mode • Click an output or adjust active streams");
+    } else {
+        gtk_window_resize(GTK_WINDOW(ui->window), 860, 620);
+        set_status(ui, "SoundDeck ready • Hold Ctrl on sliders for +5% steps");
+    }
+    if (ui->quick_btn) {
+        ui->suppressing_signals = true;
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui->quick_btn), ui->quick_mode);
+        ui->suppressing_signals = false;
+    }
+    if (ui->last_state) {
+        const SdJsonValue *snap = sd_json_get(ui->last_state, "snapshot");
+        const SdJsonValue *cfg = sd_json_get(ui->last_state, "config");
+        ui->suppressing_signals = true;
+        build_apps_tab(ui, snap, cfg);
+        ui->suppressing_signals = false;
+        gtk_widget_show_all(ui->apps_box);
+    }
+}
+
+static void on_quick_btn_toggled(GtkToggleButton *btn, gpointer data) {
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    ui->quick_mode = gtk_toggle_button_get_active(btn);
+    apply_quick_mode_ui(ui);
+}
+
+static void on_bg_btn_toggled(GtkToggleButton *btn, gpointer data) {
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    sd_window_set_background_mode(ui->window, gtk_toggle_button_get_active(btn));
+}
+
+static gboolean on_window_delete(GtkWidget *w, GdkEvent *ev, gpointer data) {
+    (void)ev;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui && ui->background_mode) {
+        gtk_widget_hide(w);
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static void on_window_destroy(GtkWidget *w, gpointer data) {
     (void)w;
     SdUiApp *ui = (SdUiApp *)data;
     ui->destroyed = true;
+    if (ui->app_held && ui->app) {
+        g_application_release(G_APPLICATION(ui->app));
+        ui->app_held = false;
+    }
     if (ui->vol_timer_id > 0) { g_source_remove(ui->vol_timer_id); ui->vol_timer_id = 0; }
     if (ui->delay_timer_id > 0) { g_source_remove(ui->delay_timer_id); ui->delay_timer_id = 0; }
     if (ui->refresh_idle_id > 0) { g_source_remove(ui->refresh_idle_id); ui->refresh_idle_id = 0; }
     if (ui->poll_timer_id > 0) { g_source_remove(ui->poll_timer_id); ui->poll_timer_id = 0; }
     ui_unref(ui);
+}
+
+void sd_window_set_quick_mode(GtkWidget *win, bool quick) {
+    SdUiApp *ui = win ? (SdUiApp *)g_object_get_data(G_OBJECT(win), "sd-ui") : NULL;
+    if (!ui || ui->destroyed) return;
+    if (ui->quick_mode != quick) {
+        ui->quick_mode = quick;
+        apply_quick_mode_ui(ui);
+    }
+}
+
+void sd_window_set_background_mode(GtkWidget *win, bool background) {
+    SdUiApp *ui = win ? (SdUiApp *)g_object_get_data(G_OBJECT(win), "sd-ui") : NULL;
+    if (!ui || ui->destroyed) return;
+    ui->background_mode = background;
+    if (background && !ui->app_held && ui->app) {
+        g_application_hold(G_APPLICATION(ui->app));
+        ui->app_held = true;
+    } else if (!background && ui->app_held && ui->app) {
+        g_application_release(G_APPLICATION(ui->app));
+        ui->app_held = false;
+    }
+    if (ui->bg_btn) {
+        ui->suppressing_signals = true;
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui->bg_btn), background);
+        ui->suppressing_signals = false;
+    }
+    set_status(ui, background
+        ? "Background mode ON • Closing window hides it for instant reopen"
+        : "Background mode OFF • Closing window exits UI (sounddeckd stays running)");
 }
 
 static GtkWidget *wrap_scrolled(GtkWidget *inner) {
@@ -1407,6 +1534,7 @@ static GtkWidget *wrap_scrolled(GtkWidget *inner) {
 
 GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_override) {
     SdUiApp *ui = g_new0(SdUiApp, 1);
+    ui->app = app;
     ui->ref_count = 1;
     ui->tinted_cards = true;
     ui->outputs_expanded = true;
@@ -1416,8 +1544,10 @@ GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_overrid
     }
 
     ui->window = gtk_application_window_new(app);
+    g_object_set_data(G_OBJECT(ui->window), "sd-ui", ui);
     gtk_window_set_title(GTK_WINDOW(ui->window), "SoundDeck");
     gtk_window_set_default_size(GTK_WINDOW(ui->window), 860, 620);
+    g_signal_connect(ui->window, "delete-event", G_CALLBACK(on_window_delete), ui);
     g_signal_connect(ui->window, "destroy", G_CALLBACK(on_window_destroy), ui);
 
     ui->stack = gtk_stack_new();
@@ -1426,6 +1556,7 @@ GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_overrid
     GtkWidget *hbar = gtk_header_bar_new();
     gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(hbar), TRUE);
     GtkWidget *switcher = gtk_stack_switcher_new();
+    ui->header_switcher = switcher;
     gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(ui->stack));
     add_class(switcher, "sounddeck-header-switcher");
     set_a11y(switcher, "stack-switcher", "View Switcher");
@@ -1441,7 +1572,23 @@ GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_overrid
     gtk_widget_set_tooltip_text(ui->layout_btn, "Switch List / Color-Coded Grid Layout");
     set_a11y(ui->layout_btn, "btn-layout-toggle", "Toggle Grid Layout");
     g_signal_connect(ui->layout_btn, "clicked", G_CALLBACK(on_layout_toggle_clicked), ui);
+    ui->quick_btn = gtk_toggle_button_new();
+    gtk_button_set_image(GTK_BUTTON(ui->quick_btn),
+                         gtk_image_new_from_icon_name("view-restore-symbolic", GTK_ICON_SIZE_BUTTON));
+    gtk_widget_set_tooltip_text(ui->quick_btn, "Quick Switch (Compact Mini Player)");
+    set_a11y(ui->quick_btn, "btn-quick-mode", "Quick Switch Mode");
+    g_signal_connect(ui->quick_btn, "toggled", G_CALLBACK(on_quick_btn_toggled), ui);
+
+    ui->bg_btn = gtk_toggle_button_new();
+    gtk_button_set_image(GTK_BUTTON(ui->bg_btn),
+                         gtk_image_new_from_icon_name("go-bottom-symbolic", GTK_ICON_SIZE_BUTTON));
+    gtk_widget_set_tooltip_text(ui->bg_btn, "Keep UI Running in Background on Close");
+    set_a11y(ui->bg_btn, "btn-bg-mode", "Background Mode");
+    g_signal_connect(ui->bg_btn, "toggled", G_CALLBACK(on_bg_btn_toggled), ui);
+
     gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->layout_btn);
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->quick_btn);
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->bg_btn);
 
     gtk_window_set_titlebar(GTK_WINDOW(ui->window), hbar);
 

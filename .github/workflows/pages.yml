@@ -1,0 +1,33 @@
+name: Publish SoundDeck GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "docs/site/**"
+      - "packaging/linux/install.sh"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "gh-pages"
+  cancel-in-progress: false
+
+jobs:
+  publish-gh-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync docs/site to orphan gh-pages branch via git-sync.sh
+        run: |
+          chmod +x ./git-sync.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          ./git-sync.sh --pages --sync -m "deploy: sync docs/site (${GITHUB_SHA::7})"

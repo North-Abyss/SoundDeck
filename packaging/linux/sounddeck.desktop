@@ -9,3 +9,16 @@ Terminal=false
 Categories=AudioVideo;Audio;Mixer;Settings;
 Keywords=PipeWire;Audio;Bluetooth;Volume;Multi-Output;Sync;
 StartupNotify=true
+Actions=QuickSwitch;Background;Quit;
+
+[Desktop Action QuickSwitch]
+Name=Quick Switch (Mini Player)
+Exec=sounddeck-ui --quick
+
+[Desktop Action Background]
+Name=Start in Background
+Exec=sounddeck-ui --background
+
+[Desktop Action Quit]
+Name=Quit Background UI
+Exec=sounddeck-ui --quit

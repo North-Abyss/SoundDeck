@@ -1,30 +1,32 @@
-# Spec 05: Universal Linux `install.sh` & Lean `gh-pages` Marketing/Guide Site
+# Spec 05: Quick-Switch UI, Universal `install.sh` & Lean `gh-pages` Site
 
 ## 1. Scope & Target Files
-- **Installer & Tests:** `packaging/linux/install.sh`, `tests/unit/test_install_script.py`
-- **Static Site Source (`main`):** `docs/site/index.html`, `docs/site/styles.css`, `docs/site/app.js`, `docs/site/install.sh` (synced copy), `docs/site/assets/{sounddeck-list,sounddeck-grid}.png`
-- **CI & Docs (`main`):** `.github/workflows/pages.yml`, `README.md`
-- **Deployment Branch (`gh-pages` orphan):** Contains ONLY `index.html`, `styles.css`, `app.js`, `install.sh`, `assets/*.png`, `.nojekyll` (zero C source, `build/`, or `.deb`/`.rpm` artifacts).
-- **Untouched:** `src/**`, `CMakeLists.txt`, `tests/unit/*.c`.
+
+- **Quick-Switch & Background UI (Track B1):** `src/frontend/gui/{ui_window.h,ui_window.c,main_gui.c}`, `packaging/linux/sounddeck.desktop`, `tests/e2e/test_ui_broadway_and_atspi.py`
+- **Universal Installer & Tests (Track B2):** `packaging/linux/install.sh`, `tests/unit/test_install_script.py`
+- **Static Site (`main` -> Track C):** `docs/site/{index.html,styles.css,app.js,install.sh,.nojekyll}`, `docs/site/assets/{sounddeck-list,sounddeck-grid}.png`
+- **Git Sync & Orphan Pages Worktree (Track D):** `git-sync.sh`, `.github/workflows/pages.yml`, `README.md`, worktree `workspace/repo/gh-pages/` (`gh-pages` branch)
+- **Untouched:** `src/shared/*`, `src/integrations/*`, `src/backend/*`, `CMakeLists.txt`.
 
 ## 2. Interface & Data Contracts
-- **One-Line Install URL:**
-  - `curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash`
-  - Supported flags: `--yes` (`-y`), `--user` (rootless `~/.local`), `--from-source`, `--version <tag>`, `--uninstall`, `--dry-run`, `-h|--help`.
-- **Installer Behavior (`packaging/linux/install.sh`):**
-  1. Detect OS (`Linux`), arch (`x86_64`/`amd64` vs `aarch64`), and package manager (`apt-get`, `dnf`, `zypper`, `pacman`).
-  2. Pre-flight check for PipeWire + WirePlumber + `pipewire-pulse` (`pw-dump`, `wpctl`, `pw-loopback`, `pactl`); abort clearly on legacy PulseAudio-only distros (e.g., Ubuntu 20.04 / Debian 11) with upgrade guidance.
-  3. Resolve release tag from GitHub API (`/repos/North-Abyss/SoundDeck/releases/latest`, overridable via `--version`), download `SHA256SUMS.txt` + distro artifact (`.deb`, `.rpm`, or `.tar.gz`), and verify `sha256sum` before touching system paths.
-  4. Install missing runtime dependencies + package (`sudo apt-get install -y` / `sudo dnf install -y` / `pacman -S --needed` + tar extract, or `--user` into `~/.local/bin` & `~/.local/share`). Read interactive confirmations from `/dev/tty` when piped.
-  5. Enable `systemctl --user enable --now sounddeckd.service` (best-effort when D-Bus user session is active) and print `sounddeck status` / `sounddeck-ui` next steps.
-- **GitHub Pages Site (`docs/site/`):**
-  - Responsive dark/light static site designed via Stitch MCP using SoundDeck Calendar accent tokens (Blue, Purple, Green, Amber).
-  - Sections: Hero with copyable `curl | bash` command, Distro Dependency & Install Matrix (tabs for Ubuntu/Debian, Fedora/openSUSE, Arch, `--user`, Source), Feature Showcase (`Apps & Routing`, `Multi-Output Sync`, `Color Grid & Ducking Guard`, `qpwgraph` comparison), CLI Cheat Sheet, Troubleshooting.
-  - Zero external CDN runtime blockers; verified via Playwright & Chrome DevTools MCP (`workspace/audit/`).
+
+- **Quick-Switch & Background Mode (`sounddeck-ui`):**
+  - `--quick` (`-q`): Compact media-player/quick-switch mode (`430x380`, `btn-quick-mode`) showing quick output selector pills + Multi-Output switch + active playback streams while hiding drawers/tabs.
+  - `--background` (`-b`): Holds `GtkApplication` alive (`g_application_hold`); closing the window hides it (`delete-event`) for instant reopen; `--quit` exits cleanly.
+  - `load_css()` checks `src/themes/tokens/gtk_semantic.css`, `$XDG_DATA_HOME/sounddeck/gtk_semantic.css`, `/usr/local/share/sounddeck/`, and `/usr/share/sounddeck/`.
+- **Universal Installer (`packaging/linux/install.sh`):**
+  - Command: `curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash`
+  - Zero-prompt default when piped; flags: `--yes`, `--user`, `--from-source`, `--version <tag>`, `--quick`, `--background`, `--uninstall`, `--dry-run`, `-h|--help`.
+  - Pre-flight checks PipeWire (`pw-dump`, `pw-loopback`), WirePlumber (`wpctl`), `pipewire-pulse` (`pactl`), verifies `SHA256SUMS.txt` before installing `.deb`/`.rpm`/`.tar.gz` + distro deps, and enables `systemctl --user enable --now sounddeckd.service`.
+- **Marketing & Guide Site (`docs/site/`) + `workspace/repo/gh-pages/`:**
+  - Uses `North-Abyss/ui-themes` token architecture combining **Minimal 2D + Claymorphism 3D + Frosted Glass Blur + Gradient Mesh** (`sounddeck-clay-dark` / `sounddeck-clay-light` toggle).
+  - `./git-sync.sh --pages` syncs `docs/site/` into `workspace/repo/gh-pages/` (orphan `gh-pages` worktree containing ONLY static site files + `install.sh` + `.nojekyll`) and pushes `origin/gh-pages`.
 
 ## 3. Deterministic Test & Verification Assertions
-1. `bash -n packaging/linux/install.sh` exits `0`.
-2. `test_install_script.py`: `--help` exits `0`; `--dry-run` on mocked `apt-get`, `dnf`, `pacman`, `--user`, and `--uninstall` outputs expected SHA256 + install commands without mutating host files; checksum mismatch fails with non-zero exit.
-3. Playwright/Chrome-DevTools MCP loads `docs/site/index.html` at `1280x800` and `375x812` with `0` console errors and working copy/distro-tab interactions.
-4. `git ls-tree -r --name-only origin/gh-pages` contains ONLY `index.html`, `styles.css`, `app.js`, `install.sh`, `assets/*`, `.nojekyll`.
-5. `./run.sh --test && ./run.sh --build && ./run.sh --audit` exits `0`.
+
+1. `bash -n packaging/linux/install.sh` & `bash -n git-sync.sh` exit `0`.
+2. `test_install_script.py`: `--help`, `--dry-run` (mocked `apt-get`, `dnf`, `pacman`, `--user`, `--uninstall`), and corrupted SHA256 fail-closed assertions pass.
+3. Broadway E2E (`./scripts/dev/verify_ui.sh`) passes for full mode and `--quick` mode.
+4. Playwright/Chrome-DevTools MCP verifies `docs/site/index.html` at `1280x800` & `375x812` with `0` console errors (screenshots saved only in `workspace/audit/`).
+5. `git ls-tree -r --name-only origin/gh-pages` contains ONLY `index.html`, `styles.css`, `app.js`, `install.sh`, `assets/*`, `.nojekyll`.
+6. `./run.sh --test && ./run.sh --build && ./run.sh --audit` exits `0`.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Git Commit & Sync Script (Universal v0.6.0)
+# Git Commit & Sync Script (Universal v0.7.0)
 # Syncs local repository with remote and optionally triggers Cloud CI/CD & Deploys
 # Usage: ./git-sync.sh [options]
 # Options:
@@ -12,6 +12,9 @@
 #   -d, --deploy            Fast-path: empty commit + push to trigger deploy pipeline
 #   -f, --force-deploy      Deploy without confirmation prompt
 #   --deploy-web            Trigger Web Deploy pipeline
+#   --pages                 Sync docs/site/ into workspace/repo/gh-pages/ & push gh-pages
+#   --pages-dir <dir>       Source directory for --pages (default: docs/site)
+#   --worktree <dir>        Worktree path for --pages (default: workspace/repo/gh-pages)
 #   -h, --help              Show help message
 #   -v, --version           Show script version
 # ==============================================================================
@@ -26,7 +29,7 @@ RED='\033[0;31m'
 BOLD='\033[1m'
 NC='\033[0m' # No Color
 
-VERSION="v0.6.0"
+VERSION="v0.7.0"
 SYNC_ONLY=false
 COMMIT_MSG=""
 TARGET_BRANCH=""
@@ -36,6 +39,9 @@ DEPLOY_FAST=false
 FORCE_DEPLOY=false
 SKIP_CI=false
 WATCH_CI=false
+PUBLISH_PAGES=false
+PAGES_SOURCE_DIR="docs/site"
+PAGES_WORKTREE="workspace/repo/gh-pages"
 
 # Parse Command-Line Arguments
 while [[ "$#" -gt 0 ]]; do
@@ -84,6 +90,28 @@ while [[ "$#" -gt 0 ]]; do
             DEPLOY_WEB="y"
             shift
             ;;
+        --pages)
+            PUBLISH_PAGES=true
+            shift
+            ;;
+        --pages-dir)
+            if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
+                PAGES_SOURCE_DIR="$2"
+                shift 2
+            else
+                echo -e "${RED}Error: --pages-dir requires a value.${NC}"
+                exit 1
+            fi
+            ;;
+        --worktree)
+            if [[ -n "${2:-}" && ! "$2" =~ ^- ]]; then
+                PAGES_WORKTREE="$2"
+                shift 2
+            else
+                echo -e "${RED}Error: --worktree requires a value.${NC}"
+                exit 1
+            fi
+            ;;
         --skip-ci)
             SKIP_CI=true
             shift
@@ -107,6 +135,9 @@ while [[ "$#" -gt 0 ]]; do
             echo "  -d, --deploy          Fast-path: empty commit + push to trigger deploy pipeline"
             echo "  -f, --force-deploy    Deploy without confirmation prompt"
             echo "  --deploy-web          Trigger automated web deployment tag"
+            echo "  --pages               Sync docs/site/ into workspace/repo/gh-pages/ & push gh-pages"
+            echo "  --pages-dir <dir>     Override static site source directory (default: docs/site)"
+            echo "  --worktree <dir>      Override gh-pages worktree path (default: workspace/repo/gh-pages)"
             echo "  --skip-ci             Append [skip ci] to avoid triggering cloud CI builds"
             echo "  --watch               Watch streaming CI logs via gh CLI after push"
             echo "  -v, --version         Display script version"
@@ -125,6 +156,98 @@ done
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo -e "${RED}Error: Not inside a Git repository. Run 'git init' first.${NC}"
     exit 1
+fi
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+cd "$ROOT_DIR"
+
+publish_gh_pages() {
+    local pages_branch="${TARGET_BRANCH:-gh-pages}"
+    local src_dir="$PAGES_SOURCE_DIR"
+    local wt_dir="$PAGES_WORKTREE"
+    local has_remote
+
+    echo -e "${BLUE}=== Syncing GitHub Pages Worktree (${wt_dir}) ===${NC}"
+
+    if [[ ! -d "$src_dir" || ! -f "$src_dir/index.html" ]]; then
+        echo -e "${RED}Error: Static site directory '$src_dir' with index.html not found.${NC}"
+        exit 1
+    fi
+
+    if [[ "$src_dir" == "docs/site" && -f "packaging/linux/install.sh" ]]; then
+        cp -f "packaging/linux/install.sh" "$src_dir/install.sh"
+        chmod +x "$src_dir/install.sh"
+    fi
+
+    has_remote=$(git remote 2>/dev/null || true)
+    mkdir -p "$(dirname "$wt_dir")"
+    git worktree prune >/dev/null 2>&1 || true
+
+    if [[ ! -e "$wt_dir/.git" ]]; then
+        if [[ -n "$has_remote" ]] && git ls-remote --exit-code --heads origin "$pages_branch" >/dev/null 2>&1; then
+            echo -e "${BLUE}Fetching existing origin/${pages_branch} into ${wt_dir}...${NC}"
+            git fetch origin "$pages_branch:$pages_branch" >/dev/null 2>&1 || true
+            git worktree add -B "$pages_branch" "$wt_dir" "$pages_branch"
+        elif git show-ref --verify --quiet "refs/heads/$pages_branch"; then
+            git worktree add "$wt_dir" "$pages_branch"
+        else
+            echo -e "${BLUE}Creating orphan branch '${pages_branch}' worktree at ${wt_dir}...${NC}"
+            git worktree add --detach "$wt_dir"
+            (
+                cd "$wt_dir"
+                git checkout --orphan "$pages_branch"
+                git rm -rf . >/dev/null 2>&1 || true
+            )
+        fi
+    fi
+
+    local wt_branch
+    wt_branch="$(git -C "$wt_dir" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    if [[ "$wt_branch" != "$pages_branch" ]]; then
+        echo -e "${RED}Error: Worktree '$wt_dir' is on '$wt_branch', expected '$pages_branch'.${NC}"
+        exit 1
+    fi
+
+    if [[ -n "$has_remote" ]] && git ls-remote --exit-code --heads origin "$pages_branch" >/dev/null 2>&1; then
+        git -C "$wt_dir" pull --rebase origin "$pages_branch" >/dev/null 2>&1 || true
+    fi
+
+    echo -e "${BLUE}Mirroring ${src_dir}/ into ${wt_dir}/ (pages assets only)...${NC}"
+    find "$wt_dir" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+    cp -a "$src_dir"/. "$wt_dir"/
+    touch "$wt_dir/.nojekyll"
+    find "$wt_dir" -maxdepth 2 -name ".DS_Store" -delete 2>/dev/null || true
+
+    local msg="$COMMIT_MSG"
+    if [[ -z "$msg" ]]; then
+        local short_sha
+        short_sha="$(git rev-parse --short HEAD 2>/dev/null || echo 'local')"
+        msg="deploy: publish ${pages_branch} site (${short_sha})"
+    fi
+
+    (
+        cd "$wt_dir"
+        git add -A
+        if git diff --staged --quiet; then
+            echo -e "${YELLOW}No changes detected in ${wt_dir}. Branch '${pages_branch}' is up to date.${NC}"
+        else
+            echo -e "${BLUE}Committing ${pages_branch}: ${BOLD}${msg}${NC}"
+            git commit -m "$msg"
+        fi
+
+        if [[ -n "$has_remote" ]]; then
+            echo -e "${BLUE}Pushing ${pages_branch} to origin/${pages_branch}...${NC}"
+            git push -u origin "$pages_branch"
+            echo -e "${GREEN}✓ Successfully published origin/${pages_branch} from ${wt_dir}!${NC}"
+        else
+            echo -e "${GREEN}✓ Committed ${pages_branch} locally in ${wt_dir}.${NC}"
+        fi
+    )
+}
+
+if [[ "$PUBLISH_PAGES" == true ]]; then
+    publish_gh_pages
+    exit 0
 fi
 
 echo -e "${BLUE}=== Starting Repository Sync (${VERSION}) ===${NC}"
