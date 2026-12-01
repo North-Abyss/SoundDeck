@@ -1,31 +1,34 @@
 (function () {
   const root = document.documentElement;
-  const themeBtn = document.getElementById("theme-toggle");
+  const btnLight = document.getElementById("btn-light");
+  const btnDark = document.getElementById("btn-dark");
   const installCmd = document.getElementById("install-cmd");
   const installHint = document.getElementById("install-hint");
   const copyBtn = document.getElementById("copy-install");
 
+  function setTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    localStorage.setItem("sounddeck-site-theme", theme);
+    const isLight = theme === "airflow-light";
+    if (btnLight) btnLight.classList.toggle("active", isLight);
+    if (btnDark) btnDark.classList.toggle("active", !isLight);
+  }
+
   const savedTheme = localStorage.getItem("sounddeck-site-theme");
-  if (savedTheme === "sounddeck-clay-light" || savedTheme === "sounddeck-clay-dark") {
-    root.setAttribute("data-theme", savedTheme);
+  if (savedTheme === "airflow-light" || savedTheme === "airflow-dark") {
+    setTheme(savedTheme);
+  } else {
+    setTheme("airflow-dark");
   }
 
-  function syncThemeLabel() {
-    if (!themeBtn) return;
-    const isLight = root.getAttribute("data-theme") === "sounddeck-clay-light";
-    themeBtn.textContent = isLight ? "Dark Theme" : "Light Theme";
+  if (btnLight) {
+    btnLight.addEventListener("click", function () {
+      setTheme("airflow-light");
+    });
   }
-  syncThemeLabel();
-
-  if (themeBtn) {
-    themeBtn.addEventListener("click", function () {
-      const next =
-        root.getAttribute("data-theme") === "sounddeck-clay-light"
-          ? "sounddeck-clay-dark"
-          : "sounddeck-clay-light";
-      root.setAttribute("data-theme", next);
-      localStorage.setItem("sounddeck-site-theme", next);
-      syncThemeLabel();
+  if (btnDark) {
+    btnDark.addEventListener("click", function () {
+      setTheme("airflow-dark");
     });
   }
 
@@ -57,6 +60,20 @@
       }
     });
   }
+
+  document.querySelectorAll(".shot-tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      const shot = tab.dataset.shot;
+      document.querySelectorAll(".shot-tab").forEach(function (t) {
+        const active = t === tab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".shot-figure").forEach(function (fig) {
+        fig.classList.toggle("active", fig.id === "shot-" + shot);
+      });
+    });
+  });
 
   document.querySelectorAll(".tab-btn").forEach(function (tab) {
     tab.addEventListener("click", function () {

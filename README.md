@@ -1,8 +1,8 @@
 # SoundDeck
 
-**SoundDeck** is a lightweight native Linux **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, Quick-Switch mini player, and Bluetooth profile daemon — built to work seamlessly alongside **`qpwgraph`**.
+**SoundDeck** is a lightweight native Linux **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, GNOME/KDE Top-Bar Quick-Switch companion, and Bluetooth profile daemon — built to work seamlessly alongside **`qpwgraph`**.
 
-Instead of wrestling with node-graph wires just to change an app's speaker, fix Bluetooth audio echo, or stop notifications from ducking your music, SoundDeck gives you an instant native GNOME interface (including compact `--quick` and `--background` modes), a fast terminal CLI (`sounddeck`), and a background daemon (`sounddeckd`).
+Instead of wrestling with node-graph wires just to change an app's speaker, fix Bluetooth audio echo, or stop notifications from ducking your music, SoundDeck gives you an instant native GNOME interface (plus `--quick`, `--background` Top-Bar `StatusNotifierItem` tray, and `--quit`), a fast terminal CLI (`sounddeck`), and a background daemon (`sounddeckd`).
 
 > **Website & Distro Setup Guide:** [https://north-abyss.github.io/SoundDeck/](https://north-abyss.github.io/SoundDeck/)
 
@@ -25,8 +25,8 @@ curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --use
 # Install and immediately launch Quick-Switch mini player mode
 curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --quick
 
-# Install and start UI warm in background mode
-curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --background
+# Install without auto-starting the Top-Bar background tray icon
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --no-tray
 
 # Clean uninstall
 curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uninstall
@@ -36,10 +36,9 @@ curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uni
 
 ## Features
 
-- **Apps, Quick-Switch Mini Player & Background Mode (Tab 1):**
+- **Top-Bar Quick-Switch Companion & Apps Routing (Tab 1):**
+  - **GNOME / KDE Top-Bar Tray (`StatusNotifierItem`):** Registers directly via `GDBus` (`sounddeck-ui --background`, auto-enabled by `install.sh` + `~/.config/autostart/sounddeck-tray.desktop`). Left-click opens the compact **Quick-Switch** mini player (`sounddeck-ui --quick`), and the menu provides instant access to the full mixer or clean quit (`sounddeck-ui --quit`).
   - Per-stream output selector (`GtkComboBox`), mute toggle, and `0–150%` volume sliders.
-  - **Quick-Switch (`sounddeck-ui --quick`):** Compact media-player style switcher with quick speaker pills and active playback sliders.
-  - **Background Mode (`sounddeck-ui --background`):** Keeps `sounddeck-ui` warm in the background and hides cleanly on window close for instant reopen (`sounddeck-ui --quit` exits completely).
   - **Precision Sliders:** Smooth `1%` drag with gentle snap detents at **`100%`** and **`150%`**, plus **`Ctrl` + drag/scroll** for exact **`5%` multiples** (`5, 10, 15, ...`).
   - **Collapsible Drawers:** Fold/unfold **Outputs** and **Microphones & Inputs** cleanly.
   - **Loopback / Feedback Routing:** Route any playback app (`pw-link` by port ID) or microphone (`pactl load-module module-loopback`) to an additional output sink.
@@ -59,9 +58,9 @@ curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash -s -- --uni
 
 ## Screenshots
 
-|    List View (Collapsible Drawers & Color Accents)     |             Color-Coded Compact Grid View              |
-| :----------------------------------------------------: | :----------------------------------------------------: |
-| ![SoundDeck List View](docs/assets/sounddeck-list.png) | ![SoundDeck Grid View](docs/assets/sounddeck-grid.png) |
+|                Apps & Routing (Color-Coded Cards)                |                   Echo-Free Multi-Output Delay Sync                   |                    Priority, Grid & Scene Profiles                     |
+| :--------------------------------------------------------------: | :-------------------------------------------------------------------: | :--------------------------------------------------------------------: |
+| ![SoundDeck Apps and Routing](docs/assets/sounddeck-routing.png) | ![SoundDeck Multi-Output Delay Sync](docs/assets/sounddeck-multi.png) | ![SoundDeck Priority and Profiles](docs/assets/sounddeck-profiles.png) |
 
 ---
 
@@ -85,7 +84,7 @@ sudo apt install build-essential cmake pkg-config libgtk-3-dev pipewire-bin wire
 
 ```bash
 ./run.sh --package linux
-sudo apt install ./dist/sounddeck_1.0.0_amd64.deb
+sudo apt install ./dist/sounddeck_1.1.0_amd64.deb
 ```
 
 Pre-built **`.deb`**, **`.rpm`**, and **`.tar.gz`** archives are also published on [GitHub Releases](https://github.com/North-Abyss/SoundDeck/releases).
@@ -105,10 +104,10 @@ SoundDeck works on any Linux distribution running **PipeWire + WirePlumber + `pi
 
 ### Desktop Environments (Wayland & X11)
 
-- **GNOME / Ubuntu (Yaru / Adwaita):** Inherits your active light or dark GTK3 theme natively.
-- **KDE Plasma:** Automatically styled by `breeze-gtk` (Wayland & X11).
-- **XFCE, Cinnamon, MATE, Budgie, LXQt:** Full native GTK3 integration.
-- **Sway, Hyprland, i3, COSMIC:** Runs cleanly on Wayland/XWayland, and the `sounddeck` CLI works headless with zero GUI dependencies.
+- **GNOME / Ubuntu (Yaru / Adwaita):** Inherits your active light or dark GTK3 theme natively; shows Top-Bar Quick-Switch icon via Ubuntu AppIndicators (`ubuntu-appindicators@ubuntu.com`).
+- **KDE Plasma:** Automatically styled by `breeze-gtk` (Wayland & X11) with full System Tray SNI integration.
+- **XFCE, Cinnamon, MATE, Budgie, LXQt:** Full native GTK3 & StatusNotifierItem tray integration.
+- **Sway, Hyprland, i3, COSMIC:** Runs cleanly on Wayland/XWayland (`waybar` tray compatible), and the `sounddeck` CLI works headless with zero GUI dependencies.
 
 ---
 
@@ -139,7 +138,7 @@ src/
 ├── backend/                # sounddeckd Unix socket server, pactl subscribe monitor, atomic profiles.json
 ├── frontend/
 │   ├── cli/                # sounddeck CLI
-│   └── gui/                # Non-blocking GTask GTK3 UI (ui_window.c, ipc_client.c, --quick/--background)
+│   └── gui/                # Non-blocking GTask GTK3 UI (ui_window.c, tray_icon.c, ipc_client.c, --quick/--background)
 └── themes/tokens/          # Semantic GTK3 CSS + Calendar color accents (gtk_semantic.css)
 ```
 

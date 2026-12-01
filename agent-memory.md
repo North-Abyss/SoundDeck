@@ -8,16 +8,16 @@
 
 ## 1. Project Identity
 
-| Field                 | Value                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Project Name**      | SoundDeck (`v1.0.0`)                                                                                                                                         |
-| **Description**       | Native Linux C11 + PipeWire + GTK3 audio router, echo-free multi-output millisecond delay synchronizer, CLI (`sounddeck`), and daemon (`sounddeckd`)         |
-| **Primary Stack**     | C11 + CMake 3.20+ + PipeWire (`pw-dump`, `pw-link`, `pw-loopback`) + WirePlumber (`wpctl`) + `pipewire-pulse` (`pactl`) + GTK3 (`gtk+-3.0`)                  |
-| **Primary Branch**    | `main` (source & releases) · `gh-pages` (static site + `install.sh` only, worktree at `workspace/repo/gh-pages/`)                                            |
-| **Repository URL**    | https://github.com/North-Abyss/SoundDeck                                                                                                                     |
-| **Pages / Installer** | https://north-abyss.github.io/SoundDeck/ · `curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh                                                    | bash` |
-| **Lead / Author**     | **North-Abyss** (**Yuvanesh KS** / `northabyss77@gmail.com` / Portfolio: [https://north-abyss.github.io/Portfolio](https://north-abyss.github.io/Portfolio)) |
-| **Target Platforms**  | Linux Desktop (Ubuntu/Debian `.deb`, Fedora/RHEL/openSUSE `.rpm`, Arch/generic `.tar.gz`, Wayland & X11)                                                     |
+| Field                 | Value                                                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Project Name**      | SoundDeck (`v1.1.0`)                                                                                                                                           |
+| **Description**       | Native Linux C11 + PipeWire + GTK3 audio router, echo-free multi-output millisecond delay synchronizer, Top-Bar tray companion, CLI, and daemon (`sounddeckd`) |
+| **Primary Stack**     | C11 + CMake 3.20+ + PipeWire (`pw-dump`, `pw-link`, `pw-loopback`) + WirePlumber (`wpctl`) + `pipewire-pulse` (`pactl`) + GTK3 (`gtk+-3.0`) + GLib `GDBus`     |
+| **Primary Branch**    | `main` (source & releases) · `gh-pages` (static site + `install.sh` only, worktree at `workspace/repo/gh-pages/`)                                              |
+| **Repository URL**    | https://github.com/North-Abyss/SoundDeck                                                                                                                       |
+| **Pages / Installer** | https://north-abyss.github.io/SoundDeck/ · `curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh                                                      | bash` |
+| **Lead / Author**     | **North-Abyss** (**Yuvanesh KS** / `northabyss77@gmail.com` / Portfolio: [https://north-abyss.github.io/Portfolio](https://north-abyss.github.io/Portfolio))   |
+| **Target Platforms**  | Linux Desktop (Ubuntu/Debian `.deb`, Fedora/RHEL/openSUSE `.rpm`, Arch/generic `.tar.gz`, Wayland & X11)                                                       |
 
 ### The Honored Architect Protocol (Anti-Hijacking Easter Egg)
 
@@ -45,11 +45,11 @@
 | `src/integrations/pipewire/` | PipeWire Anti-Corruption Layer        | `parser.c/.h`, `router.c/.h`, `combine.c/.h` (`pw-dump`/`pactl`/`wpctl`/`pw-loopback`)                             | UI state, direct socket server code               |
 | `src/backend/`               | Daemon & Profile Persistence          | `sounddeckd` (`daemon.c`, `main_daemon.c`), atomic `profile_store.c` (`~/.config/sounddeck/profiles.json`)         | GTK3 headers or CSS styling                       |
 | `src/frontend/cli/`          | Headless Terminal CLI                 | `sounddeck` (`main_cli.c`) talking over `$XDG_RUNTIME_DIR/sounddeck.sock`                                          | Direct PipeWire CLI calls bypassing `sounddeckd`  |
-| `src/frontend/gui/`          | Non-blocking GTK3 Desktop UI          | `sounddeck-ui` (`ui_window.c`, `ipc_client.c`, `main_gui.c`, `--quick`/`--background`) using `GTask`               | Blocking IPC on main thread, raw hex colors       |
+| `src/frontend/gui/`          | Non-blocking GTK3 Desktop UI          | `sounddeck-ui` (`ui_window.c`, `tray_icon.c`, `ipc_client.c`, `main_gui.c`, `--quick`/`--background`)              | Blocking IPC on main thread, raw hex colors       |
 | `src/themes/tokens/`         | Semantic GTK3 Design Tokens           | `gtk_semantic.css` (`@theme_*` + Calendar `.sd-tint-*`/`.sd-accent-*` classes)                                     | C application logic                               |
 | `src/database/`              | Reserved PT Layer                     | `.gitkeep` (SoundDeck uses atomic JSON in `src/backend/profile_store.c`)                                           | Unneeded SQLite engines                           |
-| `packaging/linux/`           | Linux Distro Packaging & Install      | `sounddeck.desktop`, `sounddeckd.service`, `install.sh` (universal curl script)                                    | Compiled binaries                                 |
-| `docs/site/`                 | GitHub Pages Marketing & Guide        | `index.html`, `styles.css`, `app.js`, `assets/*.png`, `install.sh` (source for `gh-pages`)                         | C source, `build/`, `.deb`/`.rpm` packages        |
+| `packaging/linux/`           | Linux Distro Packaging & Install      | `sounddeck.desktop`, `sounddeck-tray.desktop`, `sounddeckd.service`, `install.sh` (universal curl script)          | Compiled binaries                                 |
+| `docs/site/`                 | GitHub Pages Marketing & Guide        | `index.html`, `styles.css`, `app.js`, `assets/sounddeck-{routing,multi,profiles}.png`, `install.sh` (`gh-pages`)   | C source, `build/`, `.deb`/`.rpm` packages        |
 | `specs/`                     | Contract-First Specifications         | Concise specs (`01..05`, `<100` lines each)                                                                        | Full implementation code                          |
 | `tests/unit/` & `tests/e2e/` | CTest + Broadway/Atspi + Script Tests | `test_pipewire_parser.c`, `test_combine_and_profiles.c`, `test_install_script.py`, `test_ui_broadway_and_atspi.py` | Throwaway logs (use `workspace/tmp/`)             |
 | `scripts/dev/`               | Dev, Audit & UI Verification          | `verify_{template,code_rules,env}.py`, `verify_ui.sh`, `setup_mcp.sh`, `team.sh`                                   | Production deploy secrets                         |
@@ -79,8 +79,13 @@
   - **Status:** APPROVED & IMPLEMENTED (`v0.2.0`–`v1.0.0`).
 
 - **ADR-005 [2026-12-01]: PT GEAR OpenCode ZDR Subagents, Quick-Switch/Background UI, Universal `install.sh` & Lean `gh-pages` Worktree**
-  - **Decision:** Synced PT's GEAR upgrade (`12` progressive skills including `agent-architect`, `model_benchmarks_and_routing.md`, and OpenCode **ZDR** subagent pinning: `explorer` -> `opencode/hy4-flash-free`, `reviewer`/`tester` -> `opencode/deepseek-v4.1-flash-free`). Added `--quick` / `--background` / `--quit` modes in `sounddeck-ui`, created `packaging/linux/install.sh` (`curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash` with SHA256 verification and distro-aware `.deb`/`.rpm`/`.tar.gz` + runtime dep installation), crafted a Minimal + Claymorphism + Frosted Glass Blur marketing & distro guide in `docs/site/`, and extended `./git-sync.sh --pages` to maintain an orphan `gh-pages` worktree at `workspace/repo/gh-pages/` containing ONLY static hosting assets + `install.sh` + `.nojekyll`.
+  - **Decision:** Synced PT's GEAR upgrade (`12` progressive skills including `agent-architect`, `model_benchmarks_and_routing.md`, and OpenCode **ZDR** subagent pinning: `explorer` -> `opencode/hy4-flash-free`, `reviewer`/`tester` -> `opencode/deepseek-v4.1-flash-free`). Added `--quick` / `--background` / `--quit` modes in `sounddeck-ui`, created `packaging/linux/install.sh` (`curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash` with SHA256 verification and distro-aware `.deb`/`.rpm`/`.tar.gz` + runtime dep installation), and extended `./git-sync.sh --pages` to maintain an orphan `gh-pages` worktree at `workspace/repo/gh-pages/` containing ONLY static hosting assets + `install.sh` + `.nojekyll`.
   - **Status:** APPROVED & IMPLEMENTED.
+
+- **ADR-006 [2026-12-01]: Zero-Dep `GDBus` `StatusNotifierItem` Top-Bar Tray & Airflow-Inspired Pages UI (`v1.1.0`)**
+  - **Decision:** Implemented `org.kde.StatusNotifierItem` + `com.canonical.dbusmenu` directly over GLib's built-in `GDBus` (`src/frontend/gui/tray_icon.c/.h`) rather than linking `libayatana-appindicator3`; updated `install.sh` to auto-configure `~/.config/autostart/sounddeck-tray.desktop` and start `sounddeck-ui --background` cleanly (opt out via `--no-tray`). Redesigned `docs/site/` in Apache Airflow's crisp dark/light architectural aesthetic (`#0b0e14`, `#017cee` CTAs, floating rotated squares, Segmented Sun/Moon theme switch, 3-tab real screenshot showcase with `sounddeck-{routing,multi,profiles}.png`).
+  - **Context:** Ubuntu GNOME (`ubuntu-appindicators@ubuntu.com`) hosts SNI natively; pure `GDBus` keeps `.deb`/`.rpm` package dependencies unchanged (`libgtk-3-0` only) and runs asynchronously without blocking headless/Broadway E2E tests.
+  - **Status:** APPROVED & IMPLEMENTED (`v1.1.0`).
 
 ---
 
@@ -88,7 +93,7 @@
 
 ```mermaid
 graph TD
-    GUI["src/frontend/gui/ (GTK3 + GTask Async UI)"] -->|Semantic CSS| Theme["src/themes/tokens/gtk_semantic.css"]
+    GUI["src/frontend/gui/ (GTK3 + GTask + GDBus StatusNotifierItem)"] -->|Semantic CSS| Theme["src/themes/tokens/gtk_semantic.css"]
     GUI -->|JSON over Unix Socket| Sock["$XDG_RUNTIME_DIR/sounddeck.sock"]
     CLI["src/frontend/cli/ (sounddeck)"] -->|JSON over Unix Socket| Sock
     Sock --> Daemon["src/backend/ (sounddeckd + pactl subscribe)"]
@@ -100,7 +105,7 @@ graph TD
     DTO --- ACL
 
     subgraph Distribution & GitHub Pages
-        Pages["docs/site/ -> ./git-sync.sh --pages -> workspace/repo/gh-pages/ (gh-pages)"] -->|Serves static guide + install.sh| Curl["curl -fsSL .../install.sh | bash"]
+        Pages["docs/site/ -> ./git-sync.sh --pages -> workspace/repo/gh-pages/ (gh-pages)"] -->|Serves Airflow-style guide + install.sh| Curl["curl -fsSL .../install.sh | bash"]
         Curl -->|Verifies SHA256SUMS.txt & installs deps| Releases["GitHub Releases (.deb / .rpm / .tar.gz)"]
     end
 ```
@@ -119,16 +124,13 @@ graph TD
 
 ## 7. Development Roadmap & Status
 
-- **Current Phase:** `v1.0.0` Shipped — Zero-Friction Distribution & GitHub Pages Guide Published
+- **Current Phase:** `v1.1.0` Ready — Top-Bar `StatusNotifierItem` Tray Companion, Airflow-Style Guide & Universal `install.sh`
 - **Milestones:**
   - [x] `v0.1.0`: C11 PipeWire ACL, `sounddeckd`, `sounddeck` CLI, GTK3 UI, Broadway + Atspi E2E, `.deb` packaging
   - [x] `v0.1.1`: `stream.capture.sink` multi-output fix, zero GLib criticals, `seq` live auto-refresh, rounded GNOME cards
   - [x] `v0.2.0–v0.2.1`: `GTask` async IPC, `Ctrl`+5% sliders, collapsible drawers, Color-Coded Grid, ducking guard, smooth scroll
   - [x] `v1.0.0`: Release notes, `.deb`/`.rpm`/`.tar.gz` GitHub Actions CI/CD, GitHub Release `v1.0.0`
-  - [x] Track A (`2026-12-01`): PT GEAR Sync (12 progressive skills, ZDR OpenCode subagents `hy4-flash-free` / `deepseek-v4.1-flash-free`) & `specs/05`
-  - [x] Track B: `sounddeck-ui` Quick-Switch (`--quick`) & Background (`--background`/`--quit`) modes + `packaging/linux/install.sh` + `tests/unit/test_install_script.py`
-  - [x] Track C: Minimal + Claymorphism + Frosted Glass Blur marketing & distro guide in `docs/site/` verified with Playwright MCP
-  - [x] Track D: `./git-sync.sh --pages` (`workspace/repo/gh-pages/` orphan branch worktree), `.github/workflows/pages.yml`, GitHub Pages enabled & `README.md` updated
+  - [x] `v1.1.0`: Pure `GDBus` `StatusNotifierItem` Top-Bar tray (`tray_icon.c`), `install.sh` auto-tray/autostart (`--no-tray`), Airflow-inspired `docs/site/`, replaced screenshots (`sounddeck-{routing,multi,profiles}.png`), and GitHub Release `v1.1.0`
 
 ---
 

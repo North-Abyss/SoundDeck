@@ -4,9 +4,10 @@
  *
  * [WHY]
  * Loads semantic GNOME CSS tokens across dev, user (`~/.local`), and system
- * prefixes, ensures sounddeckd is reachable, and supports `--quick` (compact
- * media-player switcher), `--background` (instant reopen), and `--quit`.
+ * prefixes, registers the GNOME/KDE top-bar StatusNotifierItem indicator, and
+ * supports `--quick` (compact mini switcher), `--background`, and `--quit`.
  */
+#include "tray_icon.h"
 #include "ui_window.h"
 #include <stdbool.h>
 #include <stdio.h>
@@ -14,7 +15,9 @@
 #include <string.h>
 
 typedef struct {
+  GtkApplication *app;
   GtkWidget *win;
+  SdTrayIcon *tray;
   const char *sock;
   bool quick;
   bool background;
@@ -54,8 +57,41 @@ static GtkWidget *ensure_window(GtkApplication *app, GuiBootstrap *bs) {
   return bs->win;
 }
 
+static void on_tray_action(SdTrayAction action, gpointer user_data) {
+  GuiBootstrap *bs = (GuiBootstrap *)user_data;
+  if (!bs || !bs->app)
+    return;
+
+  if (action == SD_TRAY_ACTION_QUIT) {
+    g_application_quit(G_APPLICATION(bs->app));
+    return;
+  }
+
+  GtkWidget *win = ensure_window(bs->app, bs);
+  sd_window_set_background_mode(win, true);
+  bs->background = true;
+
+  if (action == SD_TRAY_ACTION_HIDE) {
+    gtk_widget_hide(win);
+    return;
+  }
+
+  bool want_quick = (action == SD_TRAY_ACTION_QUICK_SWITCH);
+  bs->quick = want_quick;
+  sd_window_set_quick_mode(win, want_quick);
+  gtk_widget_show_all(win);
+  gtk_window_present(GTK_WINDOW(win));
+}
+
+static void ensure_tray(GuiBootstrap *bs) {
+  if (!bs->tray && !bs->sock) {
+    bs->tray = sd_tray_icon_new(on_tray_action, bs);
+  }
+}
+
 static void on_activate(GtkApplication *app, gpointer user_data) {
   GuiBootstrap *bs = (GuiBootstrap *)user_data;
+  ensure_tray(bs);
   GtkWidget *win = ensure_window(app, bs);
   sd_window_set_quick_mode(win, bs->quick);
   if (bs->background) {
@@ -92,6 +128,8 @@ static int on_command_line(GtkApplication *app,
     return 0;
   }
 
+  ensure_tray(bs);
+
   bool first_launch = (bs->win == NULL);
   bs->quick = req_quick;
   if (req_bg)
@@ -103,7 +141,7 @@ static int on_command_line(GtkApplication *app,
     sd_window_set_background_mode(win, true);
   }
   if (req_bg && first_launch && !req_quick) {
-    /* Start hidden in background until opened via tray/launcher/quick switch */
+    /* Start hidden in background while tray indicator stays active */
     gtk_widget_hide(win);
   } else {
     gtk_widget_show_all(win);
@@ -115,18 +153,21 @@ static int on_command_line(GtkApplication *app,
 int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-      printf("Usage: sounddeck-ui [--quick | --background | --quit]\n"
-             "  -q, --quick       Open compact Quick-Switch mini player view\n"
-             "  -b, --background  Start/keep running in background for instant "
-             "reopen\n"
-             "      --quit        Quit a running background sounddeck-ui "
-             "instance\n");
+      printf(
+          "Usage: sounddeck-ui [--quick | --background | --quit]\n"
+          "  -q, --quick       Open compact Quick-Switch mini player view\n"
+          "  -b, --background  Start/keep running in background with top-bar "
+          "tray\n"
+          "      --quit        Quit a running background sounddeck-ui "
+          "instance\n");
       return 0;
     }
   }
 
   GuiBootstrap bs = {
+      .app = NULL,
       .win = NULL,
+      .tray = NULL,
       .sock = g_getenv("SOUNDDECK_SOCKET"),
       .quick = false,
       .background = false,
@@ -138,9 +179,11 @@ int main(int argc, char **argv) {
   }
 
   GtkApplication *app = gtk_application_new("com.sounddeck.App", flags);
+  bs.app = app;
   g_signal_connect(app, "activate", G_CALLBACK(on_activate), &bs);
   g_signal_connect(app, "command-line", G_CALLBACK(on_command_line), &bs);
   int status = g_application_run(G_APPLICATION(app), argc, argv);
+  sd_tray_icon_free(bs.tray);
   g_object_unref(app);
   return status;
 }

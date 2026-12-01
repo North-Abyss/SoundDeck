@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(sounddeck VERSION 1.0.0 LANGUAGES C)
+project(sounddeck VERSION 1.1.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -34,6 +34,7 @@ add_executable(sounddeck src/frontend/cli/main_cli.c)
 target_link_libraries(sounddeck PRIVATE sounddeck_core)
 
 add_executable(sounddeck-ui
+    src/frontend/gui/tray_icon.c
     src/frontend/gui/ui_window.c
     src/frontend/gui/main_gui.c
 )
@@ -42,7 +43,7 @@ target_link_libraries(sounddeck-ui PRIVATE sounddeck_core PkgConfig::GTK3)
 # Install & Linux .deb/.rpm CPack targets
 include(GNUInstallDirs)
 install(TARGETS sounddeckd sounddeck sounddeck-ui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES src/themes/tokens/gtk_semantic.css DESTINATION ${CMAKE_INSTALL_DATADIR}/sounddeck)
+install(FILES src/themes/tokens/gtk_semantic.css packaging/linux/sounddeck-tray.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/sounddeck)
 install(FILES packaging/linux/sounddeck.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/linux/sounddeckd.service DESTINATION lib/systemd/user)
 

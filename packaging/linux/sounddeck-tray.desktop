@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SoundDeck Tray
+Comment=Keep SoundDeck Quick-Switch audio companion active in the system top bar
+Exec=sounddeck-ui --background
+Icon=multimedia-volume-control
+Terminal=false
+Categories=AudioVideo;Audio;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

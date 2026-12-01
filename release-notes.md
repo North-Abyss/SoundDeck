@@ -1,23 +1,31 @@
-# SoundDeck v1.0.0
+# SoundDeck v1.1.0
 
-We are excited to ship **SoundDeck v1.0.0**, a lightweight native **C11 + PipeWire + GTK3** audio router, multi-output millisecond delay synchronizer, CLI, and profile daemon built to complement `qpwgraph` across modern Linux distributions.
+**SoundDeck v1.1.0** adds a native **GNOME / KDE / Wayland Top-Bar Quick-Switch tray companion** (`StatusNotifierItem` via pure `GDBus`), `--quick` / `--background` / `--quit` application modes, and a universal **`curl | bash`** Linux installer (`packaging/linux/install.sh`) hosted via GitHub Pages.
 
-### Routing, Precision Sliders & Collapsible Drawers
-* **Apps & Routing (Tab 1):** Per-stream output selector, mute toggles, `0–150%` sliders with `100%` / `150%` snap detents, **`Ctrl` + drag/scroll** `5%` precision steps, smooth page scrolling, and collapsible **Outputs** and **Microphones & Inputs** drawers.
-* **Loopback / Feedback Routing:** Route individual playback streams (`pw-link` by port ID) or microphones (`module-loopback`) to an additional output sink.
+### Top-Bar Quick-Switch & Background Tray Companion
 
-### Echo-Free Multi-Output Delay Sync
-* **Virtual Combine Bus (`pw-loopback --delay`):** Play audio simultaneously across **2+ outputs** (e.g., Built-in Speakers + Bluetooth headphones) with independent `0–500 ms` delay sliders (`Ctrl` snaps `25 ms`) so faster wired speakers stay in sync with Bluetooth.
-* **Automatic Stream Migration & Teardown:** Moves active playback streams onto `sounddeck_multi_out` on enable and cleans up virtual sinks/links on disable or daemon exit.
+- **Zero New Dependencies:** Registers `org.kde.StatusNotifierItem` + `com.canonical.dbusmenu` directly via GLib `GDBus` (`tray_icon.c`), rendering natively in Ubuntu AppIndicators, KDE Plasma, XFCE, and Wayland panels.
+- **Instant Mini-Player (`sounddeck-ui --quick`):** Left-clicking the top-bar icon opens the compact Quick-Switch audio control view without disturbing your workspace; closing hides cleanly to the background.
+- **Lifecycle Controls:** Supports `--quick` (`-q`), `--background` (`-b`), and `--quit`, plus automatic login tray startup via `~/.config/autostart/sounddeck-tray.desktop` configured by `install.sh` (opt out with `--no-tray`).
 
-### Color-Coded Grid, Preferences & Audio Protection
-* **List & Color-Coded Grid Views:** Toggle anytime between full-width List cards and compact vertical **Grid** tiles (`GtkFlowBox`).
-* **Tinted Alpha-Blend Cards & Assignable Colors:** Choose **Tinted Fill + Strong Outline** or **Left Accent Stripe**, and assign custom colors (`Auto`, `Blue`, `Purple`, `Green`, `Amber`, `Red`, `Teal`) per speaker or mic — inherited automatically by routed app streams.
-* **Prevent Notification Volume Ducking:** One-click WirePlumber guard (`wpctl settings linking.role-based.duck-level 1.0`) stops Firefox/system alerts from dimming playback audio.
-* **Priority Fallback & Scene Profiles:** Ranked fallback speaker list and 1-click saved profiles with optional Bluetooth hotplug auto-apply (`~/.config/sounddeck/profiles.json`).
+### Zero-Overhead One-Paste Linux Installer (`curl | bash`)
 
-### Multi-Distro Packages
-* **Debian / Ubuntu / Pop!_OS / Mint:** Install `sounddeck_1.0.0_amd64.deb` (`sudo apt install ./sounddeck_1.0.0_amd64.deb`)
-* **Fedora / RHEL / openSUSE:** Install `sounddeck-1.0.0-1.x86_64.rpm` (`sudo dnf install ./sounddeck-1.0.0-1.x86_64.rpm`)
-* **Arch / Other PipeWire Distros:** Extract `sounddeck-1.0.0-Linux.tar.gz` or build from source via `cmake`
-* **Verify Checksums:** Compare against `SHA256SUMS.txt`
+```bash
+curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
+```
+
+- Auto-detects **Ubuntu/Debian** (`.deb`), **Fedora/RHEL/openSUSE** (`.rpm`), **Arch/Manjaro** (`.tar.gz`), `--user` rootless installs, and `--from-source` fallback.
+- Verifies `SHA256SUMS.txt` fail-closed before installation, cleanly replaces running `sounddeck-ui` processes, enables `sounddeckd.service`, and launches the background tray indicator immediately when a GUI session is active.
+
+### Core Audio & PipeWire Features (Included)
+
+- **Apps & Routing (Tab 1):** Per-app speaker routing, `0–150%` sliders (`100%`/`150%` detents, `Ctrl` 5% precision steps), loopback feedback routing, and collapsible Outputs & Microphones drawers.
+- **Echo-Free Multi-Output Sync (Tab 2):** Virtual `sounddeck_multi_out` + `pw-loopback --delay` workers with `0–500 ms` per-speaker delay sync.
+- **Color-Coded Grid & Profiles (Tab 3):** Grid vs. List layout, per-device color accents, WirePlumber notification ducking protection (`linking.role-based.duck-level 1.0`), fallback priority rank, and Bluetooth auto-apply scene profiles.
+
+### Multi-Distro Packages & Verification
+
+- **Debian / Ubuntu / Pop!\_OS / Mint:** `sounddeck_1.1.0_amd64.deb` (`sudo apt install ./sounddeck_1.1.0_amd64.deb`)
+- **Fedora / RHEL / openSUSE:** `sounddeck-1.1.0-1.x86_64.rpm` (`sudo dnf install ./sounddeck-1.1.0-1.x86_64.rpm`)
+- **Arch / Other PipeWire Distros:** `sounddeck-1.1.0-Linux.tar.gz` or source build via `cmake`
+- **Verify Checksums:** Compare against `SHA256SUMS.txt`
