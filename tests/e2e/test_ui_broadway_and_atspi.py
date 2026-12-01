@@ -11,7 +11,6 @@ and verify the real compiled GTK3 binary without mutating host PipeWire audio.
 
 import json
 import os
-import signal
 import socket
 import subprocess
 import sys
@@ -19,8 +18,9 @@ import tempfile
 import threading
 import time
 import urllib.request
+from typing import Any
 
-MOCK_STATE = {
+MOCK_STATE: dict[str, Any] = {
     "ok": True,
     "snapshot": {
         "default_sink": "bluez_output.41:42:A1:23:DE:57",
@@ -102,7 +102,9 @@ MOCK_STATE = {
 }
 
 
-def start_mock_server(sock_path: str, stop_evt: threading.Event, received_cmds: list) -> threading.Thread:
+def start_mock_server(
+    sock_path: str, stop_evt: threading.Event, received_cmds: list[str]
+) -> threading.Thread:
     """
     [WHAT] Runs a single-line JSON Unix socket server mocking sounddeckd.
     [WHY] Decouples UI/CLI verification from live system PipeWire devices.
@@ -118,20 +120,23 @@ def start_mock_server(sock_path: str, stop_evt: threading.Event, received_cmds: 
         while not stop_evt.is_set():
             try:
                 conn, _ = srv.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             with conn:
                 data = conn.recv(8192).decode("utf-8", errors="replace").strip()
                 if not data:
                     continue
                 req = json.loads(data)
-                received_cmds.append(req.get("cmd"))
-                if req.get("cmd") == "snapshot":
+                cmd_name = str(req.get("cmd") or "")
+                received_cmds.append(cmd_name)
+                if cmd_name == "snapshot":
                     conn.sendall((json.dumps(MOCK_STATE) + "\n").encode("utf-8"))
-                elif req.get("cmd") == "seq":
+                elif cmd_name == "seq":
                     conn.sendall(b'{"ok":true,"seq":1}\n')
                 else:
-                    conn.sendall((json.dumps({"ok": True, "message": f"mock:{req.get('cmd')}"}) + "\n").encode("utf-8"))
+                    conn.sendall(
+                        (json.dumps({"ok": True, "message": f"mock:{cmd_name}"}) + "\n").encode("utf-8")
+                    )
         srv.close()
 
     t = threading.Thread(target=_loop, daemon=True)
@@ -146,7 +151,7 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085, quick_mode: bool = F
     """
     sock_path = os.path.join(tempfile.gettempdir(), f"sounddeck_e2e_{os.getpid()}.sock")
     stop_evt = threading.Event()
-    cmds: list = []
+    cmds: list[str] = []
     srv_thread = start_mock_server(sock_path, stop_evt, cmds)
 
     broadway_proc = subprocess.Popen(
@@ -169,7 +174,12 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085, quick_mode: bool = F
             stderr=subprocess.PIPE,
         )
         time.sleep(1.0)
-        assert ui_proc.poll() is None, f"sounddeck-ui exited early: {ui_proc.stderr.read().decode()}"
+        err_msg = (
+            ui_proc.stderr.read().decode()
+            if ui_proc.stderr is not None and ui_proc.poll() is not None
+            else ""
+        )
+        assert ui_proc.poll() is None, f"sounddeck-ui exited early: {err_msg}"
         assert "snapshot" in cmds, f"Expected UI to request initial snapshot, got: {cmds}"
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:

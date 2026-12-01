@@ -1,0 +1,11 @@
+{
+  "pythonVersion": "3.10",
+  "typeCheckingMode": "standard",
+  "exclude": ["build", "dist", "workspace", "docs"],
+  "reportUnusedCallResult": "none",
+  "reportUnknownMemberType": "none",
+  "reportUnknownVariableType": "none",
+  "reportUnknownArgumentType": "none",
+  "reportImplicitOverride": "none",
+  "reportUnannotatedClassAttribute": "none"
+}

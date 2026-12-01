@@ -19,9 +19,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 INSTALL_SCRIPT = ROOT_DIR / "packaging" / "linux" / "install.sh"
 
 
-def _make_stub(
-    bin_dir: Path, name: str, body: str = "#!/usr/bin/env bash\nexit 0\n"
-) -> None:
+def _make_stub(bin_dir: Path, name: str, body: str = "#!/usr/bin/env bash\nexit 0\n") -> None:
     """Creates an executable stub binary in an isolated test PATH directory."""
     path = bin_dir / name
     path.write_text(body, encoding="utf-8")
@@ -30,6 +28,10 @@ def _make_stub(
 
 class InstallScriptTests(unittest.TestCase):
     """Test suite verifying `packaging/linux/install.sh` CLI and security contracts."""
+
+    tmp: Path = Path()
+    bin_dir: Path = Path()
+    base_path: str = ""
 
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="sd_install_test_"))
@@ -48,8 +50,8 @@ class InstallScriptTests(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _run_installer(
-        self, *args: str, env_extra: dict | None = None
-    ) -> subprocess.CompletedProcess:
+        self, *args: str, env_extra: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
         env = {
             "PATH": self.base_path,
             "HOME": str(self.tmp),
@@ -59,6 +61,7 @@ class InstallScriptTests(unittest.TestCase):
             env.update(env_extra)
         return subprocess.run(
             ["bash", str(INSTALL_SCRIPT), *args],
+            check=False,
             capture_output=True,
             text=True,
             env=env,
@@ -69,7 +72,10 @@ class InstallScriptTests(unittest.TestCase):
         """Syntax check passes and --help documents quick-switch/tray/user/uninstall flags."""
         self.assertTrue(INSTALL_SCRIPT.is_file(), f"Missing {INSTALL_SCRIPT}")
         syn = subprocess.run(
-            ["bash", "-n", str(INSTALL_SCRIPT)], capture_output=True, text=True
+            ["bash", "-n", str(INSTALL_SCRIPT)],
+            check=False,
+            capture_output=True,
+            text=True,
         )
         self.assertEqual(syn.returncode, 0, syn.stderr)
         res = self._run_installer("--help")
@@ -96,18 +102,14 @@ class InstallScriptTests(unittest.TestCase):
         self.assertIn("apt-get install", res.stdout)
         self.assertIn("sounddeck-ui --background", res.stdout)
 
-        res_no_tray = self._run_installer(
-            "--dry-run", "--no-tray", env_extra={"SOUNDDECK_PM": "apt"}
-        )
+        res_no_tray = self._run_installer("--dry-run", "--no-tray", env_extra={"SOUNDDECK_PM": "apt"})
         self.assertEqual(res_no_tray.returncode, 0, res_no_tray.stderr)
         self.assertNotIn("sounddeck-ui --background", res_no_tray.stdout)
 
     def test_dry_run_fedora_dnf_and_arch_pacman(self) -> None:
         """Selects .rpm on dnf and .tar.gz on pacman in dry-run mode."""
         _make_stub(self.bin_dir, "dnf")
-        res_rpm = self._run_installer(
-            "--dry-run", "--version", "v1.1.0", env_extra={"SOUNDDECK_PM": "dnf"}
-        )
+        res_rpm = self._run_installer("--dry-run", "--version", "v1.1.0", env_extra={"SOUNDDECK_PM": "dnf"})
         self.assertEqual(res_rpm.returncode, 0, res_rpm.stderr)
         self.assertIn("sounddeck-1.1.0-1.x86_64.rpm", res_rpm.stdout)
         self.assertIn("dnf install", res_rpm.stdout)
@@ -136,9 +138,7 @@ class InstallScriptTests(unittest.TestCase):
         fake_tar = self.tmp / "sounddeck-1.1.0-Linux.tar.gz"
         fake_tar.write_bytes(payload)
         bad_sums = self.tmp / "SHA256SUMS.txt"
-        bad_sums.write_text(
-            f"{'0' * 64}  sounddeck-1.1.0-Linux.tar.gz\n", encoding="utf-8"
-        )
+        bad_sums.write_text(f"{'0' * 64}  sounddeck-1.1.0-Linux.tar.gz\n", encoding="utf-8")
 
         curl_stub = f"""#!/usr/bin/env bash
 out=""

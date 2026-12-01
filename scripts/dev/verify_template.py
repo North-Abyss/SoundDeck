@@ -17,7 +17,8 @@ for developer environments where Node.js is not present.
 import os
 import re
 import sys
-from typing import Any, Callable, Dict, List
+from collections.abc import Callable
+from typing import Any
 
 DEFAULT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 
@@ -96,10 +97,10 @@ PROHIBITED_DIRECTORIES = ["apps", "packages", "pb_data"]
 
 def _check_required_paths(
     root_dir: str,
-    rel_paths: List[str],
+    rel_paths: list[str],
     check_fn: Callable[[str], bool],
     label: str,
-    errors: List[str],
+    errors: list[str],
 ) -> int:
     """Counts existing required directories or files and appends missing items to errors."""
     checked = 0
@@ -111,34 +112,30 @@ def _check_required_paths(
     return checked
 
 
-def _check_skills(root_dir: str, errors: List[str], warnings: List[str]) -> int:
+def _check_skills(root_dir: str, errors: list[str], warnings: list[str]) -> int:
     """Verifies canonical skills exist and contain valid YAML frontmatter."""
     checked = 0
     skills_base = os.path.join(root_dir, ".agents/skills")
     for skill_name in CANONICAL_SKILLS:
         skill_file = os.path.join(skills_base, skill_name, "SKILL.md")
         if not os.path.isfile(skill_file):
-            errors.append(
-                f"Missing canonical skill: .agents/skills/{skill_name}/SKILL.md"
-            )
+            errors.append(f"Missing canonical skill: .agents/skills/{skill_name}/SKILL.md")
             continue
         try:
-            with open(skill_file, "r", encoding="utf-8") as f:
+            with open(skill_file, encoding="utf-8") as f:
                 content = f.read()
             has_name = bool(re.search(r"name:\s*[a-zA-Z0-9_-]+", content))
             has_desc = bool(re.search(r"description:\s*.+", content))
             if has_name and has_desc:
                 checked += 1
             else:
-                warnings.append(
-                    f"Skill .agents/skills/{skill_name}/SKILL.md missing valid YAML frontmatter"
-                )
-        except Exception as err:
+                warnings.append(f"Skill .agents/skills/{skill_name}/SKILL.md missing valid YAML frontmatter")
+        except OSError as err:
             errors.append(f"Could not read skill file: {skill_name} ({err})")
     return checked
 
 
-def _check_prohibited_dirs(root_dir: str, errors: List[str]) -> None:
+def _check_prohibited_dirs(root_dir: str, errors: list[str]) -> None:
     """Flags any prohibited legacy top-level directories if present."""
     for prohib_dir in PROHIBITED_DIRECTORIES:
         if os.path.isdir(os.path.join(root_dir, prohib_dir)):
@@ -147,7 +144,7 @@ def _check_prohibited_dirs(root_dir: str, errors: List[str]) -> None:
             )
 
 
-def run_audit(root_dir: str = DEFAULT_ROOT) -> Dict[str, Any]:
+def run_audit(root_dir: str = DEFAULT_ROOT) -> dict[str, Any]:
     """
     [WHAT]
     Executes comprehensive directory governance audit against the PT specification.
@@ -155,14 +152,12 @@ def run_audit(root_dir: str = DEFAULT_ROOT) -> Dict[str, Any]:
     [WHY]
     Ensures that structural drift does not accumulate silently across local dev and CI.
     """
-    errors: List[str] = []
-    warnings: List[str] = []
+    errors: list[str] = []
+    warnings: list[str] = []
     checked_dirs = _check_required_paths(
         root_dir, REQUIRED_DIRECTORIES, os.path.isdir, "required directory", errors
     )
-    checked_files = _check_required_paths(
-        root_dir, REQUIRED_FILES, os.path.isfile, "canonical file", errors
-    )
+    checked_files = _check_required_paths(root_dir, REQUIRED_FILES, os.path.isfile, "canonical file", errors)
     checked_skills = _check_skills(root_dir, errors, warnings)
     _check_prohibited_dirs(root_dir, errors)
 
@@ -178,7 +173,7 @@ def run_audit(root_dir: str = DEFAULT_ROOT) -> Dict[str, Any]:
     }
 
 
-def _print_audit_list(title: str, items: List[str], color: str, icon: str) -> None:
+def _print_audit_list(title: str, items: list[str], color: str, icon: str) -> None:
     """Formats warning or error lists consistently."""
     if not items:
         return
@@ -191,9 +186,7 @@ def main() -> None:
     """CLI entrypoint for directory governance audit."""
     args = sys.argv[1:]
     if "-h" in args or "--help" in args:
-        print(
-            f"{BOLD}verify_template.py{RESET} - PT Directory Governance & Skill Auditor (Python)"
-        )
+        print(f"{BOLD}verify_template.py{RESET} - PT Directory Governance & Skill Auditor (Python)")
         print("\nUsage: python3 scripts/dev/verify_template.py [options]")
         print("\nOptions:")
         print("  --root <path>   Override root directory to scan")
@@ -210,16 +203,10 @@ def main() -> None:
     print(f"Auditing target: {root_arg}\n")
 
     res = run_audit(root_arg)
-    stats = res["stats"]
-    print(
-        f"{GREEN}✔ Directories verified:{RESET} {stats['directories_checked']}/{len(REQUIRED_DIRECTORIES)}"
-    )
-    print(
-        f"{GREEN}✔ Canonical files verified:{RESET} {stats['files_checked']}/{len(REQUIRED_FILES)}"
-    )
-    print(
-        f"{GREEN}✔ On-demand skills verified:{RESET} {stats['skills_checked']}/{len(CANONICAL_SKILLS)}"
-    )
+    stats: dict[str, int] = res["stats"]
+    print(f"{GREEN}✔ Directories verified:{RESET} {stats['directories_checked']}/{len(REQUIRED_DIRECTORIES)}")
+    print(f"{GREEN}✔ Canonical files verified:{RESET} {stats['files_checked']}/{len(REQUIRED_FILES)}")
+    print(f"{GREEN}✔ On-demand skills verified:{RESET} {stats['skills_checked']}/{len(CANONICAL_SKILLS)}")
 
     _print_audit_list("Warnings", res["warnings"], YELLOW, "⚠️ ")
     if not res["passed"]:
@@ -227,9 +214,7 @@ def main() -> None:
         print(f"\n{RED}Template governance audit failed.{RESET}")
         sys.exit(1)
 
-    print(
-        f"\n{GREEN}{BOLD}✔ All directory governance & template checks passed successfully!{RESET}"
-    )
+    print(f"\n{GREEN}{BOLD}✔ All directory governance & template checks passed successfully!{RESET}")
     sys.exit(0)
 
 

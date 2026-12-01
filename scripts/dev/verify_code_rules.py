@@ -24,7 +24,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
 # ANSI Output Colors
 GREEN = "\033[0;32m"
@@ -53,8 +53,27 @@ PY_CLASS_PATTERN = re.compile(r"""^class\s+([a-zA-Z0-9_]+)(?:\([^)]*\))?\s*:""")
 DART_DECL_PATTERN = re.compile(r"""^\s*(?:void|[A-Z][a-zA-Z0-9<>_]*)\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{""")
 
 AUDIT_EXTENSIONS = {".ts", ".tsx", ".js", ".jsx", ".py", ".dart"}
-THEME_EXEMPT_PATHS = {"themes", "theme", "presets", "tokens", "showcase.html", "styles", "pb_hooks", "SuperAdmin", "superadmin"}
-EXCLUDED_DIRECTORIES = {"node_modules", "dist", "dist-playbox", "pb_public", ".vite", "build", ".git", "__pycache__"}
+THEME_EXEMPT_PATHS = {
+    "themes",
+    "theme",
+    "presets",
+    "tokens",
+    "showcase.html",
+    "styles",
+    "pb_hooks",
+    "SuperAdmin",
+    "superadmin",
+}
+EXCLUDED_DIRECTORIES = {
+    "node_modules",
+    "dist",
+    "dist-playbox",
+    "pb_public",
+    ".vite",
+    "build",
+    ".git",
+    "__pycache__",
+}
 
 
 def is_exempt_from_hex_check(file_path: str) -> bool:
@@ -66,11 +85,11 @@ def is_exempt_from_hex_check(file_path: str) -> bool:
     return "constants" in parts or "tests" in parts or "spec" in p.name.lower() or "config" in p.name.lower()
 
 
-def _audit_hex_colors(file_path: str, lines: List[str]) -> List[Violation]:
+def _audit_hex_colors(file_path: str, lines: list[str]) -> list[Violation]:
     """Detects raw hex color literals outside exempt theme directories."""
     if is_exempt_from_hex_check(file_path):
         return []
-    violations: List[Violation] = []
+    violations: list[Violation] = []
     for idx, line in enumerate(lines, 1):
         if line.strip().startswith(("//", "/*", "*", "#")):
             continue
@@ -87,7 +106,7 @@ def _audit_hex_colors(file_path: str, lines: List[str]) -> List[Violation]:
     return violations
 
 
-def audit_file_content(file_path: str, content: str) -> List[Violation]:
+def audit_file_content(file_path: str, content: str) -> list[Violation]:
     """
     Audits the text content of a single source file.
 
@@ -115,11 +134,11 @@ def audit_file_content(file_path: str, content: str) -> List[Violation]:
 def _validate_doc_text(
     file_path: str,
     line_num: int,
-    doc: Optional[str],
+    doc: str | None,
     missing_msg: str,
     why_msg: str,
-    markers: Tuple[str, ...],
-) -> Optional[Violation]:
+    markers: tuple[str, ...],
+) -> Violation | None:
     """Evaluates extracted docblock text for presence and rationale marker."""
     if not doc:
         return Violation("RULE-MISSING_DOCBLOCK", file_path, line_num, missing_msg, "WARNING")
@@ -129,9 +148,9 @@ def _validate_doc_text(
     return None
 
 
-def _audit_js_ts_docblocks(file_path: str, lines: List[str]) -> List[Violation]:
+def _audit_js_ts_docblocks(file_path: str, lines: list[str]) -> list[Violation]:
     """Audits JS/TS exported functions and classes for JSDoc + @remarks."""
-    violations: List[Violation] = []
+    violations: list[Violation] = []
     for idx, line in enumerate(lines):
         if EXPORT_JS_PATTERN.search(line):
             doc = _extract_preceding_jsdoc(lines, idx - 1)
@@ -148,14 +167,14 @@ def _audit_js_ts_docblocks(file_path: str, lines: List[str]) -> List[Violation]:
     return violations
 
 
-def _extract_preceding_jsdoc(lines: List[str], end_idx: int) -> Optional[str]:
+def _extract_preceding_jsdoc(lines: list[str], end_idx: int) -> str | None:
     """Finds immediately preceding /** ... */ block above a statement."""
     curr = end_idx
     while curr >= 0 and (lines[curr].strip() == "" or lines[curr].strip().startswith("@")):
         curr -= 1
     if curr < 0 or not lines[curr].strip().endswith("*/"):
         return None
-    block: List[str] = []
+    block: list[str] = []
     while curr >= 0:
         block.insert(0, lines[curr])
         if "/**" in lines[curr]:
@@ -164,7 +183,7 @@ def _extract_preceding_jsdoc(lines: List[str], end_idx: int) -> Optional[str]:
     return None
 
 
-def _match_public_py_symbol(line: str) -> Optional[str]:
+def _match_public_py_symbol(line: str) -> str | None:
     """Returns public Python function or class name on line, or None."""
     match = PY_FUNC_PATTERN.match(line) or PY_CLASS_PATTERN.match(line)
     if match and not match.group(1).startswith("_"):
@@ -172,9 +191,9 @@ def _match_public_py_symbol(line: str) -> Optional[str]:
     return None
 
 
-def _audit_python_docstrings(file_path: str, lines: List[str]) -> List[Violation]:
+def _audit_python_docstrings(file_path: str, lines: list[str]) -> list[Violation]:
     """Audits top-level public Python functions and classes for [WHY] docstrings."""
-    violations: List[Violation] = []
+    violations: list[Violation] = []
     for idx, line in enumerate(lines):
         target_name = _match_public_py_symbol(line)
         if not target_name:
@@ -193,7 +212,7 @@ def _audit_python_docstrings(file_path: str, lines: List[str]) -> List[Violation
     return violations
 
 
-def _extract_following_py_docstring(lines: List[str], start_idx: int) -> Optional[str]:
+def _extract_following_py_docstring(lines: list[str], start_idx: int) -> str | None:
     """Finds the docstring immediately following a python def/class."""
     curr = start_idx
     while curr < len(lines) and lines[curr].strip() == "":
@@ -214,19 +233,19 @@ def _extract_following_py_docstring(lines: List[str], start_idx: int) -> Optiona
     return "\n".join(block)
 
 
-def _extract_preceding_dart_comments(lines: List[str], end_idx: int) -> Optional[str]:
+def _extract_preceding_dart_comments(lines: list[str], end_idx: int) -> str | None:
     """Collects contiguous /// Dart doc lines immediately above a declaration."""
     curr = end_idx
-    comments: List[str] = []
+    comments: list[str] = []
     while curr >= 0 and lines[curr].strip().startswith("///"):
         comments.insert(0, lines[curr])
         curr -= 1
     return "\n".join(comments) if comments else None
 
 
-def _audit_dart_docblocks(file_path: str, lines: List[str]) -> List[Violation]:
+def _audit_dart_docblocks(file_path: str, lines: list[str]) -> list[Violation]:
     """Audits public Dart functions for /// doc comments containing [WHY]."""
-    violations: List[Violation] = []
+    violations: list[Violation] = []
     for idx, line in enumerate(lines):
         match = DART_DECL_PATTERN.match(line)
         if not match or match.group(1).startswith("_"):
@@ -245,9 +264,9 @@ def _audit_dart_docblocks(file_path: str, lines: List[str]) -> List[Violation]:
     return violations
 
 
-def audit_directory(src_dir: str) -> List[Violation]:
+def audit_directory(src_dir: str) -> list[Violation]:
     """Recursively audits all supported source files in the given directory."""
-    all_violations: List[Violation] = []
+    all_violations: list[Violation] = []
     if not Path(src_dir).exists():
         return all_violations
 
@@ -259,18 +278,26 @@ def audit_directory(src_dir: str) -> List[Violation]:
                 continue
             full_path = os.path.join(root, f)
             try:
-                with open(full_path, "r", encoding="utf-8", errors="replace") as fh:
+                with open(full_path, encoding="utf-8", errors="replace") as fh:
                     all_violations.extend(audit_file_content(full_path, fh.read()))
-            except Exception as err:
-                all_violations.append(Violation("RULE-READ-ERROR", full_path, 1, f"Failed to read file: {err}", "ERROR"))
+            except OSError as err:
+                all_violations.append(
+                    Violation("RULE-READ-ERROR", full_path, 1, f"Failed to read file: {err}", "ERROR")
+                )
     return all_violations
 
 
 def main() -> None:
     """CLI entrypoint for PT code rules and docblock audit."""
-    parser = argparse.ArgumentParser(description="Verify code structure, What & Why docblocks, and design token rules.")
+    parser = argparse.ArgumentParser(
+        description="Verify code structure, What & Why docblocks, and design token rules."
+    )
     parser.add_argument("--src", default="src/", help="Source directory to audit (default: src/)")
-    parser.add_argument("--strict", action="store_true", help="Exit with code 1 if any violation is found (default: soft warnings, exit 0)")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any violation is found (default: soft warnings, exit 0)",
+    )
     args = parser.parse_args()
 
     print(f"{BOLD}{BLUE}=== Running PT Code Rules & Documentation Audit ==={NC}")
@@ -278,7 +305,9 @@ def main() -> None:
     violations = audit_directory(args.src)
 
     if not violations:
-        print(f"{GREEN}{BOLD}✔ 0 violations detected! Code adheres to What & Why standard and theme rules.{NC}")
+        print(
+            f"{GREEN}{BOLD}✔ 0 violations detected! Code adheres to What & Why standard and theme rules.{NC}"
+        )
         sys.exit(0)
 
     print(f"{YELLOW}Audit findings ({len(violations)} notice(s)):{NC}")
