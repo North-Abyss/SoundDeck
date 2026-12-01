@@ -1,100 +1,98 @@
 # ⚡ Antigravity Model Quota & Token Optimization Guide
 
-> **Target Audience:** Developers operating on **Google AI Pro** plans in Google Antigravity IDE & 2.0  
-> **Master Reference:** [AGENTS.md](../../AGENTS.md) │ [.agents/skills/circuit-breaker/SKILL.md](../../.agents/skills/circuit-breaker/SKILL.md)
+> **Target Audience:** Developers operating **Google Antigravity IDE** & CLI workflows  
+> **Master Reference:** [AGENTS.md](../../AGENTS.md) │ [model_benchmarks_and_routing.md](./model_benchmarks_and_routing.md) │ [.agents/skills/circuit-breaker/SKILL.md](../../.agents/skills/circuit-breaker/SKILL.md)
 
 ---
 
-## 1. Understanding Your Quota Windows (Diagnosis of Google AI Pro)
+## 1. Gemini 4 Hydrogen Effort Economics & Prefix Caching
 
-In Antigravity (`Settings -> Models & Usage`), your quota is partitioned into two distinct model engines with fundamentally different rate limits:
+In modern agentic loops, token burn is driven less by single prompts than by **repeated multi-turn tool calls** (`view_file`, `run_command`, subagents) inflating context prefixes across 10–30 steps. Your two primary cost levers are **Gemini 4 Hydrogen thinking-effort selection** and **95% prefix cache hit hygiene**.
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│  Claude & GPT Models (Anthropic / OpenAI Engine)            │
-│  - Weekly Limit: Strict token bucket (~10-25 heavy turns).  │
-│  - 0% Remaining: Hard locked until weekly reset (2-3 days). │
-└─────────────────────────────────────────────────────────────┘
+### 1.1 Gemini 4 Hydrogen Effort Tiers (1M Context / 65K Output)
 
-┌─────────────────────────────────────────────────────────────┐
-│  Gemini Models (Google Core Engine)                         │
-│  - 5-Hour Rolling Limit: Fast replenishing pool (e.g. 82%). │
-│  - Weekly Limit: High-capacity reservoir (e.g. resets in 1h)│
-│  - 1M - 2M Token Context Window.                            │
-└─────────────────────────────────────────────────────────────┘
+| Thinking Effort | AA Intel Index v5.0.2 | Cost / Task | Primary Antigravity Role                                                                        |
+| --------------- | --------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| `low`           | `27`                  | `$0.37`     | Routine ops: file inspection, git status/sync, doc formatting, simple one-line fixes            |
+| `medium`        | `41`                  | `$0.80`     | **Default workhorse (80% of tasks):** standard coding, single-module TDD loops, unit test fixes |
+| `high`          | `51`                  | `$1.87`     | Multi-file refactors, architecture planning (`/plan`), tricky cross-layer debugging             |
+| `xhigh`         | `54`                  | `$3.16`     | Deep root-cause diagnosis, security hardening, or fallback to **Gemini 4 Neon** / **Carbon**    |
+
+### 1.2 Achieving 95% Prefix Cache Hit Hygiene
+
+Gemini 4 Hydrogen charges `$1.50 / 1M` uncached input tokens vs **`$0.075 / 1M` cached input tokens (a 95% input discount)**. To keep prefix cache hits near **95%** across long coding sessions:
+
+- **Pin static context at the top:** Keep `AGENTS.md`, active `specs/*.md`, and architectural rules untouched at the start of the session prefix.
+- **Never mutate earlier turns or reorder system instructions mid-thread:** Appending strictly to the tail preserves the cached KV prefix; editing earlier messages invalidates the entire prefix cache.
+- **Consolidate tool outputs:** Avoid interleaving giant uncached file dumps early in a thread when a narrow line range suffices.
+
+---
+
+## 2. Immediate Tactical Controls in Antigravity
+
+### Solution 1: Surgical Prompt Scoping (Zero Whole-File Dumps)
+
+- **Do not paste whole files into chat:**
+  - **Bad:** Pasting an entire 800-line schema or 500-line module directly into a prompt.
+  - **Good:** Use targeted `@file` mentions with line bounds: `@src/ARCHITECTURE.md#L10-L40`.
+- Let the agent call `view_file` with explicit `StartLine` and `EndLine` ranges instead of loading entire files at once.
+
+### Solution 2: Leverage Planning Mode (`/plan`) & Enable AI Credit Overages
+
+- Start non-trivial features with `/plan` so the agent aligns on exact target files and test contracts before executing modifying commands—eliminating trial-and-error token burn.
+- In **Settings -> Models & Usage**, enable **AI Credit Overages** (if billing/credits are configured) so critical sprints are never hard-locked mid-build.
+
+### Solution 3: Enforce the Two-Strike Circuit Breaker
+
+- As codified in **[AGENTS.md](../../AGENTS.md)** (Section 2) and `.agents/skills/circuit-breaker`:
+  > _If a test or build fails TWO CONSECUTIVE TIMES on the same root cause, the agent MUST STOP editing code and emit a Stuck Brief._
+- Hard-stopping prevents runaway debug loops from multiplying context size exponentially.
+
+---
+
+## 3. OpenCode ZDR Free-Model Offloading
+
+Offload read-only exploration, adversarial `git diff` review, and test-log triage to **Zero Data Retention (ZDR)** OpenCode Zen free models so you save **100%** of your Antigravity Gemini 4 quota for actual architecture and edits. See [model_benchmarks_and_routing.md](./model_benchmarks_and_routing.md) for all 11 model benchmarks, privacy matrices, and live PT empirical scores.
+
+```bash
+# Read-only codebase exploration (opencode/hy4-flash-free — Tencent Hunyuan 4 Flash, 4.76s avg, ZDR)
+opencode run --archived --auto --agent explorer "Map auth middleware entry points under src/"
+
+# Adversarial spec & Too-Clever diff review (opencode/deepseek-v4.1-flash-free — ZDR, stagger parallel bursts)
+opencode run --archived --auto --agent reviewer "Review staged git diff against specs/active.md"
+
+# Targeted test execution & failure triage (opencode/deepseek-v4.1-flash-free — ZDR)
+opencode run --archived --auto --agent tester "Run ./run.sh --test --only tests/unit/test_gear_upgrade.py --quiet"
 ```
 
-### Why Claude "Destroys Quota in One Message & 3 Minutes"
-When operating an agent in multi-file projects, a single message can ingest:
-- 15,000+ tokens of system prompt, user rules, and active file context.
-- Multiple consecutive tool calls (`view_file`, `list_dir`, `run_command`, subagents).
-- In a single turn, the total input/output token count can easily surge to **50,000–100,000 tokens**.
-- Because Claude Opus 4.6 (Thinking) has tight rate limits on Google AI Pro, **one or two heavy conversations can completely exhaust the entire weekly Claude quota in minutes**.
+> [!WARNING]
+> **Privacy & Naming Guardrails:**
+>
+> - `opencode/hy4-flash-free` is **Tencent Hunyuan 4 Flash** (`tencent/hy4-flash`), NOT Gemini 4 Hydrogen.
+> - Use **only ZDR / No Training** models (`opencode/deepseek-v4.1-flash-free`, `opencode/hy4-flash-free`, `opencode/beam-free`) on private/client code. Never pass proprietary code to non-ZDR stealth/trial models (`big-pickle`, `iceman-free`, `flint-40b-free`, `nemotron-*`, `mimo-*`).
 
 ---
 
-## 2. Immediate Tactical Solutions in Antigravity
+## 4. Three Memory Patterns Without Context Bloat
 
-### Solution 1: Model Routing (Gemini Flash as Primary Workhorse)
-- **Use Gemini 3.8 Flash (High) for 90% of Daily Work:**
-  - File viewing, directory searches, editing code, running test commands, writing documentation, and Git synchronization.
-  - Gemini Flash consumes approximately **1/10th the quota** of Pro/Opus, allowing you to work for hours without hitting limits.
-- **Reserve Claude Opus or Gemini Pro strictly for:**
-  - Complex architectural trade-off decisions or refactoring legacy algorithms after your weekly quota resets.
+Following the **AI Agent Clinic** context-budget architecture, PT eliminates quadratic transcript bloat using three tiered memory patterns:
 
-### Solution 2: Toggle "Enable AI Credit Overages"
-- In **Settings -> Models & Usage**, toggle **Enable AI Credit Overages** ON.
-- If you have Google AI credits or billing enabled, Antigravity IDE will seamlessly use AI credits to fulfill requests once your base quota is exhausted, preventing hard lockouts during critical sprints.
-
-### Solution 3: Surgical Prompt Scoping (Zero Whole-File Dumps)
-- **Do not paste whole files into chat:**
-  - **Bad:** Pasting an entire 800-line JSON schema or 500-line source file directly into the prompt.
-  - **Good:** Use targeted `@file` mentions with line numbers: `@src/ARCHITECTURE.md#L10-L40`.
-- Let the agent use `view_file` with precise `StartLine` and `EndLine` ranges rather than reading full files at once.
-
-### Solution 4: Leverage Planning Mode (`/plan`)
-- When starting any non-trivial feature or refactor, type `/plan`.
-- In planning mode, the agent creates an implementation plan artifact first. This forces alignment on exact target files and contracts before running modifying commands, preventing wasted tokens on trial-and-error edits.
-
-### Solution 5: Enforce the Two-Strike Circuit Breaker
-- As codified in **[AGENTS.md](../../AGENTS.md)** (Section 2) and guided by `.agents/skills/circuit-breaker`:
-  > *If a test or build fails TWO CONSECUTIVE TIMES on the same root cause, the agent MUST STOP editing code and emit a Stuck Brief.*
-- This hard stop prevents runaway token loops where agents repeatedly edit code without making progress.
+| Pattern                                 | Mechanism in PT                                                                                                                                      | Measured Token Savings                             | Operational Rule                                                                                                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Rolling Window + Condensed Turns** | Condense prior assistant turns to a **40-word** summary of actions, files touched, and outcome while keeping only the latest active turns verbatim.  | **`-86%` tokens** vs raw unpruned tool transcripts | Never replay full raw tool outputs from 5+ turns ago; keep a 40-word turn digest.                                                                                                                                             |
+| **2. Rolling Summary Compaction**       | Run `/compact` when threads grow stale, and keep **`log.md` capped at ~5 recent active sessions**, archiving older sessions to `docs/archive/`.      | **`200 -> 92` tokens** per compacted session block | Archive stale `log.md` entries during wrap-up rather than letting session history grow unbounded.                                                                                                                             |
+| **3. Distilled Cross-Session Facts**    | Store durable Architectural Decision Records (ADRs) & invariants in **`agent-memory.md`** and the **`memory` MCP** graph rather than narrative logs. | **`1,400 -> 24` tokens** per recalled fact         | Distill decisions into crisp 1-line invariants; verify changes with boolean pass/fail CUJ assertions (see [model_benchmarks_and_routing.md §6](./model_benchmarks_and_routing.md#6-cuj-boolean-evaluation-agent-eval-notes)). |
 
 ---
 
-## 3. Parallel Alternatives & External Fallback Solutions
+## 5. Low-Token Testing & Debugging Protocol
 
-When your IDE quota is depleted and you cannot wait for the reset window, use these tested parallel options:
+During bug fixing, running full test suites and pasting noisy stack traces multiplies context size across turns. Follow these rules:
 
-### 1. Google AI Studio (Free-Tier Gemini API)
-- Visit `https://aistudio.google.com/` and generate a free API key.
-- Google AI Studio provides a **generous free tier** (up to 15 RPM / 1M TPM) for Gemini 1.5 Flash and Gemini 2.0 Flash.
-- You can query it via curl, Python scripts, or terminal CLI tools when IDE quota is throttled.
-
-### 2. OpenRouter / DeepSeek Fallbacks
-- **DeepSeek V3 / R1 via OpenRouter (`openrouter.ai`)**:
-  - Provides state-of-the-art reasoning at **$0.14 per 1M input tokens** (less than 1% the price of Claude Opus).
-  - A $5 deposit can easily fund weeks of heavy coding queries.
-
-### 3. Antigravity CLI (`agy`) for Headless Automation
-- You can run tasks directly in your terminal via the Antigravity CLI:
-  ```bash
-  # Check agy CLI settings
-  agy --help
-  ```
-- Run targeted headless verification rather than full interactive conversational turns.
-
----
-
-## 4. Low-Token Testing & Debugging Protocol
-
-During bug fixing, running full test suites and pasting noisy stack traces multiplies context size exponentially across turns. Follow these rules:
-
-| Waste Source | Low-Token Fix | Command / Rule |
-|---|---|---|
-| Re-running entire test suite per typo | Scope to 1 test file/target until final verification | `./run.sh --test --only tests/unit/test_auth.py --quiet -x` |
-| Reading verbose passing test output | Suppress banners & passing dots | `-q` / `--quiet`, `pytest --tb=short -q`, Jest `--silent` |
-| Re-running failed command to re-read trace | Inspect compact saved failure tail cleanly | `tail -n 35 workspace/tmp/last_test_failure.log` |
-| Playwright/DOM console spam | Cap stdout errors to top 5 unique errors | `./scripts/dev/verify_web.sh <url>` (logs to `workspace/audit/web_console.log`) |
-| 3+ failed debug loops bloating history | Trigger Two-Strike Circuit Breaker → reset/compact | Write Stuck Brief, run `/compact` or fresh thread |
+| Waste Source                               | Low-Token Fix                                        | Command / Rule                                                                  |
+| ------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Re-running entire test suite per typo      | Scope to 1 test file/target until final verification | `./run.sh --test --only tests/unit/test_auth.py --quiet -x`                     |
+| Reading verbose passing test output        | Suppress banners & passing dots                      | `-q` / `--quiet`, `pytest --tb=short -q`, Jest `--silent`                       |
+| Re-running failed command to re-read trace | Inspect compact saved failure tail cleanly           | `tail -n 35 workspace/tmp/last_test_failure.log`                                |
+| Playwright/DOM console spam                | Cap stdout errors to top 5 unique errors             | `./scripts/dev/verify_web.sh <url>` (logs to `workspace/audit/web_console.log`) |
+| 3+ failed debug loops bloating history     | Trigger Two-Strike Circuit Breaker → reset/compact   | Write Stuck Brief, run `/compact` or fresh thread                               |

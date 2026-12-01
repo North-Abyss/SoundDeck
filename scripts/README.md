@@ -1,7 +1,7 @@
-# Scripts Reference Manual — {{PROJECT_NAME}}
+# Scripts Reference Manual — SoundDeck
 
 > **Upstream Master:** [North-Abyss/PT](https://github.com/North-Abyss/PT)  
-> **Related Documentation:** [agent-rules.md](agent-rules.md) | [src/ARCHITECTURE.md](src/ARCHITECTURE.md)
+> **Related Documentation:** [agent-rules.md](../agent-rules.md) | [src/ARCHITECTURE.md](../src/ARCHITECTURE.md)
 
 ---
 
@@ -41,7 +41,7 @@ scripts/
 - **Checks:**
   - Presence of all 18 required architecture directories (`src/frontend`, `src/backend`, `src/database`, `src/integrations`, `src/shared`, `src/themes`, `scripts/dev`, `tests/unit`, `.agents/skills`, `workspace/audit`, etc.).
   - Presence of all 17 canonical governance files (`AGENTS.md`, `run.sh`, `git-sync.sh`, `agent-memory.md`, `log.md`, `.agents/hooks.json`, etc.).
-  - Validation of all 11 on-demand skills in `.agents/skills/` (valid `SKILL.md` with `name:` and `description:`).
+  - Validation of all 12 on-demand skills in `.agents/skills/` (valid `SKILL.md` with `name:` and `description:`).
   - Absence of prohibited duplicate root directories (`apps/`, `packages/`, `pb_data/`).
 
 ### 2. `verify_code_rules.py`

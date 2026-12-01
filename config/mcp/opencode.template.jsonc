@@ -1,5 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  // Recommended ZDR (Zero Data Retention) free-tier defaults (uncomment to pin globally):
+  // "model": "opencode/deepseek-v4.1-flash-free",
+  // "small_model": "opencode/hy4-flash-free",
+  // Strict zero-external-free-provider opt-out: export OPENCODE_DISABLE_FREE_MODELS=true
+  // Prompt-cache hygiene: keep global instructions and tool schemas compact & stable.
   "permissions": [
     // 1. Auto-allow safe everyday work (read, edit, write, grep, glob, safe shell)
     { "action": "*", "resource": "*", "effect": "allow" },

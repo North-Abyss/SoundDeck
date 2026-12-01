@@ -247,7 +247,7 @@ if [[ "$TARGET_ENV" == "all" || "$TARGET_ENV" == "opencode" || "$TARGET_ENV" == 
             fi
             echo -e "\n${GREEN}✓ Updated OpenCode permissions & subagents:${NC}"
             echo -e "  - $OPENCODE_TARGET"
-            echo -e "  - $OPENCODE_AGENTS_TARGET/ (reviewer.md, tester.md)"
+            echo -e "  - $OPENCODE_AGENTS_TARGET/ (reviewer.md, tester.md, explorer.md)"
         fi
     fi
 fi
