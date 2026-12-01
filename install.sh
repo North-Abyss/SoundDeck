@@ -6,7 +6,8 @@
 # [WHAT]
 # Detects the user's Linux distro and architecture, verifies GitHub Release
 # SHA256 checksums, installs PipeWire/GTK3 runtime dependencies and SoundDeck
-# (.deb, .rpm, .tar.gz, or source build), and enables sounddeckd.service.
+# (.deb, .rpm, .tar.gz, or source build), enables sounddeckd.service, and starts
+# the top-bar StatusNotifierItem background companion (`sounddeck-ui --background`).
 #
 # [WHY]
 # Lets Linux users install SoundDeck with a single `curl | bash` command
@@ -14,7 +15,7 @@
 #
 # [USAGE]
 #   curl -fsSL https://north-abyss.github.io/SoundDeck/install.sh | bash
-#   bash install.sh [--user] [--quick | --background] [--version v1.0.0]
+#   bash install.sh [--user] [--quick | --background | --no-tray] [--version v1.1.0]
 #   bash install.sh --uninstall [--user]
 # ==============================================================================
 
@@ -35,7 +36,7 @@ DRY_RUN=false
 USER_MODE=false
 FROM_SOURCE=false
 UNINSTALL=false
-LAUNCH_MODE=""
+LAUNCH_MODE="background"
 VERSION="${SOUNDDECK_VERSION:-}"
 AUTO_YES=true
 
@@ -56,9 +57,10 @@ Options:
   -y, --yes             Non-interactive install (default for curl | bash)
       --user            Rootless install into ~/.local (no sudo required)
       --from-source     Build from source via git + cmake
-      --version <tag>   Install specific release tag (e.g. v1.0.0)
+      --version <tag>   Install specific release tag (e.g. v1.1.0)
       --quick           Launch SoundDeck Quick-Switch mini player after install
-      --background      Start SoundDeck UI in background mode after install
+      --background      Start SoundDeck UI in background tray mode (default when GUI active)
+      --no-tray         Install without auto-launching sounddeck-ui tray companion
       --uninstall       Remove SoundDeck binaries, service, and desktop file
       --dry-run         Print planned commands without modifying the system
   -h, --help            Show this help message
@@ -72,10 +74,11 @@ while [[ "$#" -gt 0 ]]; do
         --user) USER_MODE=true; shift ;;
         --from-source) FROM_SOURCE=true; shift ;;
         --version)
-            [[ -n "${2:-}" ]] || { log_err "--version requires a tag (e.g. v1.0.0)"; exit 1; }
+            [[ -n "${2:-}" ]] || { log_err "--version requires a tag (e.g. v1.1.0)"; exit 1; }
             VERSION="$2"; shift 2 ;;
         --quick) LAUNCH_MODE="quick"; shift ;;
         --background) LAUNCH_MODE="background"; shift ;;
+        --no-tray) LAUNCH_MODE="none"; shift ;;
         --uninstall) UNINSTALL=true; shift ;;
         --dry-run) DRY_RUN=true; shift ;;
         -h|--help) show_help ;;
@@ -138,7 +141,7 @@ resolve_latest_tag() {
         return 0
     fi
     if [[ "$DRY_RUN" == true ]]; then
-        echo "v1.0.0"
+        echo "v1.1.0"
         return 0
     fi
     local tmp_json
@@ -153,7 +156,6 @@ resolve_latest_tag() {
         fi
     fi
     rm -f "$tmp_json"
-    # Fallback via redirect URL
     if command -v curl >/dev/null 2>&1; then
         local eff
         eff="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "${GITHUB_BASE}/releases/latest" 2>/dev/null || true)"
@@ -163,7 +165,7 @@ resolve_latest_tag() {
             return 0
         fi
     fi
-    log_err "Could not resolve latest release tag. Pass --version v1.0.0 explicitly."
+    log_err "Could not resolve latest release tag. Pass --version v1.1.0 explicitly."
     exit 1
 }
 
@@ -202,11 +204,13 @@ uninstall_sounddeck() {
     if command -v systemctl >/dev/null 2>&1; then
         run_cmd systemctl --user disable --now sounddeckd.service 2>/dev/null || true
     fi
+    run_cmd rm -f "$HOME/.config/autostart/sounddeck-tray.desktop"
     if [[ "$USER_MODE" == true || -x "$HOME/.local/bin/sounddeckd" ]]; then
         log_info "Removing user installation from ~/.local..."
         run_cmd rm -f "$HOME/.local/bin/sounddeck" "$HOME/.local/bin/sounddeckd" "$HOME/.local/bin/sounddeck-ui"
         run_cmd rm -rf "$HOME/.local/share/sounddeck"
         run_cmd rm -f "$HOME/.local/share/applications/sounddeck.desktop"
+        run_cmd rm -f "$HOME/.config/autostart/sounddeck-tray.desktop"
         run_cmd rm -f "$HOME/.config/systemd/user/sounddeckd.service"
         if command -v systemctl >/dev/null 2>&1; then
             run_cmd systemctl --user daemon-reload 2>/dev/null || true
@@ -283,9 +287,12 @@ install_from_tarball() {
     [[ -n "$root_sub" ]] || root_sub="$extract_dir"
 
     if [[ "$USER_MODE" == true ]]; then
-        run_cmd mkdir -p "$prefix/bin" "$prefix/share/sounddeck" "$prefix/share/applications" "$HOME/.config/systemd/user"
+        run_cmd mkdir -p "$prefix/bin" "$prefix/share/sounddeck" "$prefix/share/applications" "$HOME/.config/autostart" "$HOME/.config/systemd/user"
         run_cmd install -m 755 "$root_sub/bin/sounddeckd" "$root_sub/bin/sounddeck" "$root_sub/bin/sounddeck-ui" "$prefix/bin/"
         run_cmd install -m 644 "$root_sub/share/sounddeck/gtk_semantic.css" "$prefix/share/sounddeck/gtk_semantic.css"
+        if [[ -f "$root_sub/share/sounddeck/sounddeck-tray.desktop" ]]; then
+            run_cmd install -m 644 "$root_sub/share/sounddeck/sounddeck-tray.desktop" "$prefix/share/sounddeck/sounddeck-tray.desktop"
+        fi
         sed "s|^Exec=sounddeck-ui|Exec=${prefix}/bin/sounddeck-ui|g" \
             "$root_sub/share/applications/sounddeck.desktop" > "$prefix/share/applications/sounddeck.desktop"
         sed "s|^ExecStart=.*|ExecStart=${prefix}/bin/sounddeckd|" \
@@ -294,6 +301,9 @@ install_from_tarball() {
         run_sudo mkdir -p "$prefix/bin" "$prefix/share/sounddeck" "$prefix/share/applications" "$prefix/lib/systemd/user"
         run_sudo install -m 755 "$root_sub/bin/sounddeckd" "$root_sub/bin/sounddeck" "$root_sub/bin/sounddeck-ui" "$prefix/bin/"
         run_sudo install -m 644 "$root_sub/share/sounddeck/gtk_semantic.css" "$prefix/share/sounddeck/gtk_semantic.css"
+        if [[ -f "$root_sub/share/sounddeck/sounddeck-tray.desktop" ]]; then
+            run_sudo install -m 644 "$root_sub/share/sounddeck/sounddeck-tray.desktop" "$prefix/share/sounddeck/sounddeck-tray.desktop"
+        fi
         run_sudo install -m 644 "$root_sub/share/applications/sounddeck.desktop" "$prefix/share/applications/sounddeck.desktop"
         sed "s|^ExecStart=.*|ExecStart=${prefix}/bin/sounddeckd|" \
             "$root_sub/lib/systemd/user/sounddeckd.service" > "$extract_dir/sounddeckd.service"
@@ -320,7 +330,7 @@ install_from_source() {
     run_cmd cmake --build "$src_tmp/build" -j"$(nproc)"
     if [[ "$USER_MODE" == true ]]; then
         run_cmd cmake --install "$src_tmp/build"
-        run_cmd mkdir -p "$HOME/.config/systemd/user"
+        run_cmd mkdir -p "$HOME/.config/autostart" "$HOME/.config/systemd/user"
         sed "s|^ExecStart=.*|ExecStart=${prefix}/bin/sounddeckd|" \
             "$src_tmp/SoundDeck/packaging/linux/sounddeckd.service" > "$HOME/.config/systemd/user/sounddeckd.service"
     else
@@ -333,6 +343,11 @@ post_install_setup() {
     local prefix="$1"
     if [[ "$DRY_RUN" == true ]]; then
         echo "[dry-run] systemctl --user daemon-reload && systemctl --user enable --now sounddeckd.service"
+        if [[ "$LAUNCH_MODE" == "quick" ]]; then
+            echo "[dry-run] nohup sounddeck-ui --quick --background &"
+        elif [[ "$LAUNCH_MODE" == "background" ]]; then
+            echo "[dry-run] nohup sounddeck-ui --background &"
+        fi
         return 0
     fi
     if command -v update-desktop-database >/dev/null 2>&1; then
@@ -348,12 +363,31 @@ post_install_setup() {
         daemon_bin="$HOME/.local/bin/sounddeckd"
         ui_bin="$HOME/.local/bin/sounddeck-ui"
     fi
+
+    if [[ "$LAUNCH_MODE" != "none" ]]; then
+        mkdir -p "$HOME/.config/autostart"
+        cat > "$HOME/.config/autostart/sounddeck-tray.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=SoundDeck Tray
+Comment=Keep SoundDeck Quick-Switch audio companion active in the system top bar
+Exec=${ui_bin} --background
+Icon=multimedia-volume-control
+Terminal=false
+Categories=AudioVideo;Audio;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+EOF
+    fi
+
     "$daemon_bin" --ensure 2>/dev/null || true
 
-    if [[ "$LAUNCH_MODE" == "quick" ]]; then
-        nohup "$ui_bin" --quick >/dev/null 2>&1 &
-    elif [[ "$LAUNCH_MODE" == "background" ]]; then
-        nohup "$ui_bin" --background >/dev/null 2>&1 &
+    if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
+        if [[ "$LAUNCH_MODE" == "quick" ]]; then
+            nohup "$ui_bin" --quick --background >/dev/null 2>&1 &
+        elif [[ "$LAUNCH_MODE" == "background" ]]; then
+            nohup "$ui_bin" --background >/dev/null 2>&1 &
+        fi
     fi
 
     echo ""
@@ -361,9 +395,9 @@ post_install_setup() {
     if [[ "$USER_MODE" == true && ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
         log_warn "Add ~/.local/bin to PATH: export PATH=\"\$HOME/.local/bin:\$PATH\""
     fi
-    echo "  • Open full UI:         sounddeck-ui"
     echo "  • Open Quick Switch:    sounddeck-ui --quick"
-    echo "  • Keep in background:   sounddeck-ui --background"
+    echo "  • Open full UI:         sounddeck-ui"
+    echo "  • Keep in background:   sounddeck-ui --background  (adds Top Bar tray icon)"
     echo "  • Terminal status:      sounddeck status"
 }
 
@@ -387,6 +421,11 @@ main() {
         prefix="$HOME/.local"
     else
         prefix="/usr/local"
+    fi
+
+    # Stop older background sounddeck-ui cleanly before upgrading binaries
+    if [[ "$DRY_RUN" != true ]]; then
+        sounddeck-ui --quit 2>/dev/null || pkill -x sounddeck-ui 2>/dev/null || true
     fi
 
     if [[ "$FROM_SOURCE" == true || ( "$arch" != "x86_64" && "$arch" != "amd64" ) ]]; then
