@@ -202,7 +202,7 @@ publish_gh_pages() {
     fi
 
     local wt_branch
-    wt_branch="$(git -C "$wt_dir" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    wt_branch="$(git -C "$wt_dir" symbolic-ref --short HEAD 2>/dev/null || git -C "$wt_dir" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
     if [[ "$wt_branch" != "$pages_branch" ]]; then
         echo -e "${RED}Error: Worktree '$wt_dir' is on '$wt_branch', expected '$pages_branch'.${NC}"
         exit 1
