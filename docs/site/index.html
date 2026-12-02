@@ -205,7 +205,8 @@
               <span class="mono">C11 + PipeWire + GTK3 &middot; v1.1.0</span>
             </span>
             <h1 class="page-title">
-              Route Linux audio cleanly, sync Bluetooth without echo.
+              Route Linux audio cleanly,
+              <span class="accent-gradient-text">sync Bluetooth without echo.</span>
             </h1>
             <p class="lead">
               SoundDeck replaces manual wire-dragging with a native GTK3 mixer,
@@ -313,7 +314,7 @@
               <div class="topo-arrow mono">
                 &darr; $XDG_RUNTIME_DIR/sounddeck.sock (GTask / CLI)
               </div>
-              <div class="topo-node">
+              <div class="topo-node topo-multi">
                 <div>
                   <strong>sounddeckd Orchestrator</strong>
                   <span
@@ -326,14 +327,14 @@
               <div class="topo-arrow mono">
                 &darr; sounddeck_multi_out virtual bus
               </div>
-              <div class="topo-node">
+              <div class="topo-node topo-wired">
                 <div>
                   <strong>Wired Speaker Worker</strong>
                   <span>pw-loopback --delay=0.220s</span>
                 </div>
                 <span class="tag-chip mono">+220 ms</span>
               </div>
-              <div class="topo-node">
+              <div class="topo-node topo-bt">
                 <div>
                   <strong>Bluetooth Headphones (P9)</strong>
                   <span>pw-loopback --delay=0.000s</span>
