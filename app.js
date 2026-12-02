@@ -1,32 +1,96 @@
 (function () {
   const root = document.documentElement;
-  const btnLight = document.getElementById("btn-light");
-  const btnDark = document.getElementById("btn-dark");
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("docs-sidebar");
   const backdrop = document.getElementById("drawer-backdrop");
+  const themeToggle = document.querySelector(".theme-toggle");
 
-  function setTheme(theme) {
-    root.setAttribute("data-theme", theme);
-    localStorage.setItem("sounddeck-site-theme", theme);
-    const isLight = theme === "mono-light";
-    if (btnLight) btnLight.classList.toggle("active", isLight);
-    if (btnDark) btnDark.classList.toggle("active", !isLight);
+  const FLAVORS = [
+    { id: "pulse", label: "Pulse", swatch: "#38bdf8", title: "PipeWire Pulse (Obsidian + Cyan)" },
+    { id: "yaru", label: "Yaru", swatch: "#e95420", title: "GNOME Yaru (Ubuntu Orange + Blue)" },
+    { id: "tokyo", label: "Tokyo", swatch: "#bb9af7", title: "Tokyo Night (Midnight + Violet)" },
+    { id: "daylight", label: "Light", swatch: "#2563eb", title: "Daylight (Crisp Light + Cobalt)" }
+  ];
+
+  const LEGACY_MAP = {
+    "mono-dark": "pulse",
+    "mono-light": "daylight"
+  };
+
+  let audioCtx = null;
+  function playSoftTick(freq) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq || 540, now);
+      osc.frequency.exponentialRampToValueAtTime((freq || 540) * 1.25, now + 0.045);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } catch (_err) {
+      /* AudioContext unavailable or blocked by autoplay policy */
+    }
+  }
+
+  function normalizeTheme(theme) {
+    if (!theme) return "pulse";
+    const mapped = LEGACY_MAP[theme] || theme;
+    return FLAVORS.some((f) => f.id === mapped) ? mapped : "pulse";
+  }
+
+  function setTheme(theme, playSound) {
+    const active = normalizeTheme(theme);
+    root.setAttribute("data-theme", active);
+    localStorage.setItem("sounddeck-site-theme", active);
+    if (themeToggle) {
+      const btns = themeToggle.querySelectorAll(".flavor-btn");
+      btns.forEach(function (btn) {
+        const match = btn.getAttribute("data-flavor") === active;
+        btn.classList.toggle("active", match);
+        btn.setAttribute("aria-pressed", match ? "true" : "false");
+      });
+    }
+    if (playSound) playSoftTick(active === "daylight" ? 660 : 520);
+  }
+
+  if (themeToggle) {
+    themeToggle.setAttribute("aria-label", "Theme Flavor");
+    themeToggle.innerHTML = "";
+    FLAVORS.forEach(function (flavor) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "flavor-btn";
+      btn.setAttribute("data-flavor", flavor.id);
+      btn.setAttribute("title", flavor.title);
+      btn.setAttribute("aria-pressed", "false");
+
+      const dot = document.createElement("span");
+      dot.className = "flavor-swatch";
+      dot.style.background = flavor.swatch;
+
+      const text = document.createElement("span");
+      text.textContent = flavor.label;
+
+      btn.appendChild(dot);
+      btn.appendChild(text);
+      btn.addEventListener("click", function () {
+        setTheme(flavor.id, true);
+      });
+      themeToggle.appendChild(btn);
+    });
   }
 
   const savedTheme = localStorage.getItem("sounddeck-site-theme");
-  setTheme(savedTheme === "mono-light" ? "mono-light" : "mono-dark");
-
-  if (btnLight) {
-    btnLight.addEventListener("click", function () {
-      setTheme("mono-light");
-    });
-  }
-  if (btnDark) {
-    btnDark.addEventListener("click", function () {
-      setTheme("mono-dark");
-    });
-  }
+  setTheme(savedTheme, false);
 
   /* Responsive Drawer Navigation */
   function setDrawer(open) {

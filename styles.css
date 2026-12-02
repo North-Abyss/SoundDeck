@@ -1,55 +1,150 @@
 /* ============================================================================
- * SoundDeck Documentation & Release Site — Minimal 2D Mono (Dark & Light)
- * Full-width fluid multi-page documentation shell with 1px hairline borders,
- * high-contrast monochrome surfaces, subtle dot-matrix canvas, and responsive
- * breakpoints from 360px mobile to 1920px+ ultrawide displays.
+ * SoundDeck Documentation & Release Site — Multi-Flavor Audio Aesthetic
+ * Supports 4 curated themes (PipeWire Pulse, GNOME Yaru, Tokyo Night, Daylight)
+ * with ambient hero aura, color-coded audio channels, and responsive grids.
  * ============================================================================ */
 
 :root,
+[data-theme="pulse"],
 [data-theme="mono-dark"] {
-  --bg-canvas: #09090b;
-  --bg-surface: #0f0f12;
-  --bg-elevated: #16161a;
-  --bg-code: #060608;
-  --bg-hover: #1d1d22;
-  --dot-color: rgba(255, 255, 255, 0.08);
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --border-hairline: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.24);
-  --border-focus: #ffffff;
-  --cta-bg: #ffffff;
-  --cta-fg: #09090b;
-  --cta-hover: #e4e4e7;
-  --pill-active-bg: #27272a;
-  --status-ok: #4ade80;
-  --status-warn: #facc15;
-  --status-danger: #ef4444;
-  --header-bg: rgba(9, 9, 11, 0.92);
+  --bg-canvas: #070910;
+  --bg-surface: #0e121d;
+  --bg-elevated: #161c2c;
+  --bg-code: #05070c;
+  --bg-hover: #1d253a;
+  --dot-color: rgba(56, 189, 248, 0.11);
+  --hero-aura: rgba(56, 189, 248, 0.16);
+  --hero-aura-2: rgba(129, 140, 248, 0.12);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border-hairline: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.35);
+  --border-focus: #38bdf8;
+  --accent-1: #38bdf8;
+  --accent-2: #818cf8;
+  --accent-3: #34d399;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-glow: rgba(56, 189, 248, 0.28);
+  --grad-primary: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+  --cta-bg: #38bdf8;
+  --cta-fg: #050811;
+  --cta-hover: #7dd3fc;
+  --pill-active-bg: rgba(56, 189, 248, 0.18);
+  --status-ok: #34d399;
+  --status-warn: #fbbf24;
+  --status-danger: #f87171;
+  --cat-wired: #38bdf8;
+  --cat-bt: #a78bfa;
+  --cat-multi: #34d399;
+  --cat-mic: #fbbf24;
+  --header-bg: rgba(7, 9, 16, 0.85);
 }
 
-[data-theme="mono-light"] {
-  --bg-canvas: #fafafa;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f4f4f5;
-  --bg-code: #111113;
-  --bg-hover: #ececef;
-  --dot-color: rgba(9, 9, 11, 0.09);
-  --text-primary: #09090b;
-  --text-secondary: #52525b;
-  --text-muted: #71717a;
-  --border-hairline: rgba(9, 9, 11, 0.12);
-  --border-strong: rgba(9, 9, 11, 0.28);
-  --border-focus: #09090b;
-  --cta-bg: #09090b;
+[data-theme="yaru"] {
+  --bg-canvas: #121013;
+  --bg-surface: #1b181d;
+  --bg-elevated: #262129;
+  --bg-code: #0c0a0d;
+  --bg-hover: #302934;
+  --dot-color: rgba(233, 84, 32, 0.12);
+  --hero-aura: rgba(233, 84, 32, 0.17);
+  --hero-aura-2: rgba(53, 132, 228, 0.13);
+  --text-primary: #faf8f6;
+  --text-secondary: #b8b0b8;
+  --text-muted: #847a85;
+  --border-hairline: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(233, 84, 32, 0.42);
+  --border-focus: #e95420;
+  --accent-1: #e95420;
+  --accent-2: #3584e4;
+  --accent-3: #2ec27e;
+  --accent-soft: rgba(233, 84, 32, 0.15);
+  --accent-glow: rgba(233, 84, 32, 0.28);
+  --grad-primary: linear-gradient(135deg, #e95420 0%, #f66151 50%, #3584e4 100%);
+  --cta-bg: #e95420;
   --cta-fg: #ffffff;
-  --cta-hover: #27272a;
-  --pill-active-bg: #e4e4e7;
-  --status-ok: #16a34a;
-  --status-warn: #ca8a04;
+  --cta-hover: #ff6e3b;
+  --pill-active-bg: rgba(233, 84, 32, 0.22);
+  --status-ok: #2ec27e;
+  --status-warn: #f6d32d;
+  --status-danger: #f66151;
+  --cat-wired: #3584e4;
+  --cat-bt: #c061cb;
+  --cat-multi: #2ec27e;
+  --cat-mic: #f6d32d;
+  --header-bg: rgba(18, 16, 19, 0.88);
+}
+
+[data-theme="tokyo"] {
+  --bg-canvas: #0b0e17;
+  --bg-surface: #131726;
+  --bg-elevated: #1b2136;
+  --bg-code: #080a11;
+  --bg-hover: #242c47;
+  --dot-color: rgba(187, 154, 247, 0.12);
+  --hero-aura: rgba(187, 154, 247, 0.18);
+  --hero-aura-2: rgba(125, 207, 255, 0.14);
+  --text-primary: #e0e7ff;
+  --text-secondary: #9aa5ce;
+  --text-muted: #565f89;
+  --border-hairline: rgba(125, 207, 255, 0.15);
+  --border-strong: rgba(187, 154, 247, 0.42);
+  --border-focus: #bb9af7;
+  --accent-1: #bb9af7;
+  --accent-2: #7dcfff;
+  --accent-3: #9ece6a;
+  --accent-soft: rgba(187, 154, 247, 0.15);
+  --accent-glow: rgba(187, 154, 247, 0.30);
+  --grad-primary: linear-gradient(135deg, #bb9af7 0%, #7dcfff 100%);
+  --cta-bg: #bb9af7;
+  --cta-fg: #090b12;
+  --cta-hover: #d1b8ff;
+  --pill-active-bg: rgba(187, 154, 247, 0.20);
+  --status-ok: #9ece6a;
+  --status-warn: #e0af68;
+  --status-danger: #f7768e;
+  --cat-wired: #7dcfff;
+  --cat-bt: #bb9af7;
+  --cat-multi: #9ece6a;
+  --cat-mic: #e0af68;
+  --header-bg: rgba(11, 14, 23, 0.88);
+}
+
+[data-theme="daylight"],
+[data-theme="mono-light"] {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --bg-code: #0f172a;
+  --bg-hover: #e2e8f0;
+  --dot-color: rgba(37, 99, 235, 0.10);
+  --hero-aura: rgba(37, 99, 235, 0.11);
+  --hero-aura-2: rgba(16, 185, 129, 0.08);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-hairline: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(37, 99, 235, 0.34);
+  --border-focus: #2563eb;
+  --accent-1: #2563eb;
+  --accent-2: #7c3aed;
+  --accent-3: #059669;
+  --accent-soft: rgba(37, 99, 235, 0.10);
+  --accent-glow: rgba(37, 99, 235, 0.18);
+  --grad-primary: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  --cta-bg: #2563eb;
+  --cta-fg: #ffffff;
+  --cta-hover: #1d4ed8;
+  --pill-active-bg: rgba(37, 99, 235, 0.12);
+  --status-ok: #059669;
+  --status-warn: #d97706;
   --status-danger: #dc2626;
-  --header-bg: rgba(250, 250, 250, 0.94);
+  --cat-wired: #2563eb;
+  --cat-bt: #7c3aed;
+  --cat-multi: #059669;
+  --cat-mic: #d97706;
+  --header-bg: rgba(248, 250, 252, 0.90);
 }
 
 *,
@@ -68,8 +163,11 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-image:
+    radial-gradient(ellipse 75% 42% at 20% -8%, var(--hero-aura), transparent 65%),
+    radial-gradient(ellipse 65% 38% at 85% 4%, var(--hero-aura-2), transparent 65%),
+    radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
   color: var(--text-primary);
   font-family:
     "Inter",
@@ -80,6 +178,7 @@ body {
     sans-serif;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 code,
@@ -162,11 +261,13 @@ img {
 }
 
 .brand-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background: var(--bg-surface);
+  background: var(--accent-soft);
+  color: var(--accent-1);
+  box-shadow: 0 0 14px var(--accent-glow);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -188,9 +289,9 @@ img {
   color: var(--text-secondary);
   white-space: nowrap;
   transition:
-    background-color 0.12s ease,
-    color 0.12s ease,
-    border-color 0.12s ease;
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .topnav a:hover {
@@ -199,9 +300,10 @@ img {
 }
 
 .topnav a.active {
-  color: var(--text-primary);
-  background: var(--bg-elevated);
+  color: var(--accent-1);
+  background: var(--pill-active-bg);
   border-color: var(--border-strong);
+  font-weight: 600;
 }
 
 .topbar-right {
@@ -465,19 +567,22 @@ img {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.68rem 1.25rem;
+  padding: 0.68rem 1.3rem;
   border-radius: 999px;
-  border: 1px solid var(--cta-bg);
-  background: var(--cta-bg);
-  color: var(--cta-fg);
+  border: 1px solid transparent;
+  background: var(--grad-primary);
+  color: #ffffff;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 6px 20px -4px var(--accent-glow);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
 
 .btn-mono-primary:hover {
-  background: var(--cta-hover);
-  border-color: var(--cta-hover);
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px -4px var(--accent-glow);
 }
 
 .btn-mono-outline {
@@ -493,11 +598,24 @@ img {
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
 }
 
 .btn-mono-outline:hover {
   background: var(--bg-elevated);
   border-color: var(--border-focus);
+  transform: translateY(-1px);
+}
+
+.accent-gradient-text {
+  background: var(--grad-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dot-live {
+  box-shadow: 0 0 9px var(--status-ok);
 }
 
 .hero-split {
@@ -511,9 +629,86 @@ img {
 
 .panel {
   border: 1px solid var(--border-hairline);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--bg-surface);
   padding: clamp(1rem, 2vw, 1.45rem);
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.panel:hover {
+  border-color: var(--border-strong);
+}
+
+.copy-btn {
+  flex-shrink: 0;
+  padding: 0.36rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.copy-btn:hover {
+  background: var(--cta-hover);
+  transform: translateY(-1px);
+}
+
+/* Flavor Swatch Buttons inside .theme-toggle */
+.flavor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.56rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.flavor-btn:hover {
+  color: var(--text-primary);
+}
+
+.flavor-btn.active {
+  background: var(--pill-active-bg);
+  color: var(--accent-1);
+}
+
+.flavor-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+/* Color-coded Audio Channel Accents (mirrors SoundDeck GTK3 UI) */
+.topo-wired { border-left: 3px solid var(--cat-wired); background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), transparent 60%); }
+.topo-bt    { border-left: 3px solid var(--cat-bt);    background: linear-gradient(90deg, rgba(167, 139, 250, 0.09), transparent 60%); }
+.topo-multi { border-left: 3px solid var(--cat-multi); background: linear-gradient(90deg, rgba(52, 211, 153, 0.09), transparent 60%); }
+.topo-mic   { border-left: 3px solid var(--cat-mic);   background: linear-gradient(90deg, rgba(251, 191, 36, 0.08), transparent 60%); }
+
+.card-link {
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card-link:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.side-link.active {
+  color: var(--accent-1);
+  background: var(--pill-active-bg);
+  border-left: 2px solid var(--accent-1);
 }
 
 .panel-header {
