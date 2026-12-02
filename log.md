@@ -91,3 +91,12 @@
   - [docs/site/app.js](docs/site/app.js): Hydrated the top-bar `.theme-toggle` across all 5 docs pages with `.flavor-btn` swatch pills (`Pulse`, `Yaru`, `Tokyo`, `Light`), mapped legacy `mono-dark`/`mono-light` preferences, and added subtle Web Audio API tactile feedback on theme switching.
   - [docs/site/index.html](docs/site/index.html): Applied `.accent-gradient-text` to the hero headline and channel-colored `.topo-multi` / `.topo-wired` / `.topo-bt` classes to the live architecture schematic.
 - **Verified:** Playwright headless verification at `1280x800` and `375x812` (`0` console errors, `0` horizontal overflow, all 4 theme flavors switching cleanly), plus `./run.sh --clean && ./run.sh --audit && python3 scripts/dev/verify_code_rules.py --src src/ --strict` (`0` violations).
+
+## 2026-12-02 — Separate CI Build/Test/E2E/Audit Lines & Fix Broadway CI Flake
+
+- **Goal:** Diagnose the failing `SoundDeck CI / build-and-test` GitHub Actions check and separate the build line from tests, UI E2E, and governance audits.
+- **Root Cause:** `tests/e2e/test_ui_broadway_and_atspi.py` used fixed `time.sleep(0.5)` / `time.sleep(1.0)` delays, causing `assert "snapshot" in cmds` to fail on cold `ubuntu-24.04` runners before `sounddeck-ui` finished initializing GTK3/D-Bus.
+- **Changes:**
+  - [tests/e2e/test_ui_broadway_and_atspi.py](tests/e2e/test_ui_broadway_and_atspi.py): Replaced fixed sleeps with readiness polling (`8s` for `broadwayd` HTTP listener, `15s` for initial `snapshot` IPC request with early exit check).
+  - [.github/workflows/ci.yml](.github/workflows/ci.yml): Split the monolithic `build-and-test` job into four independent CI check lines: `Build & Package` (`build`), `Unit Tests` (`test`), `Broadway UI E2E` (`ui-e2e` with `dbus-run-session`), and `PT Governance & Code Rules` (`audit`).
+- **Verified:** `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, and `./run.sh --audit` all passed locally (`0` errors).

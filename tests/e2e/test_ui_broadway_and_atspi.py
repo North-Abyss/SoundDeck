@@ -161,7 +161,17 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085, quick_mode: bool = F
     )
     ui_proc = None
     try:
-        time.sleep(0.5)
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as resp:
+                    if resp.status == 200:
+                        break
+            except Exception:
+                time.sleep(0.1)
+        else:
+            raise AssertionError(f"broadwayd did not listen on port {port} within 8s")
+
         env = os.environ.copy()
         env["GDK_BACKEND"] = "broadway"
         env["BROADWAY_DISPLAY"] = ":5"
@@ -173,14 +183,17 @@ def run_e2e(keep_alive_sec: float = 0.0, port: int = 18085, quick_mode: bool = F
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
-        time.sleep(1.0)
-        err_msg = (
-            ui_proc.stderr.read().decode()
-            if ui_proc.stderr is not None and ui_proc.poll() is not None
-            else ""
-        )
-        assert ui_proc.poll() is None, f"sounddeck-ui exited early: {err_msg}"
-        assert "snapshot" in cmds, f"Expected UI to request initial snapshot, got: {cmds}"
+        ui_deadline = time.monotonic() + 15.0
+        while time.monotonic() < ui_deadline:
+            if ui_proc.poll() is not None:
+                err_msg = ui_proc.stderr.read().decode() if ui_proc.stderr is not None else ""
+                raise AssertionError(f"sounddeck-ui exited early: {err_msg}")
+            if "snapshot" in cmds:
+                break
+            time.sleep(0.1)
+
+        assert ui_proc.poll() is None, "sounddeck-ui exited unexpectedly"
+        assert "snapshot" in cmds, f"Expected UI to request initial snapshot within 15s, got: {cmds}"
 
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
             body = resp.read().decode("utf-8", errors="replace")
