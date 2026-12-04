@@ -35,6 +35,7 @@ NC='\033[0m'
 DRY_RUN=false
 USER_MODE=false
 FROM_SOURCE=false
+APPIMAGE_MODE=false
 UNINSTALL=false
 LAUNCH_MODE="background"
 VERSION="${SOUNDDECK_VERSION:-}"
@@ -56,6 +57,7 @@ Usage:
 Options:
   -y, --yes             Non-interactive install (default for curl | bash)
       --user            Rootless install into ~/.local (no sudo required)
+      --appimage        Install portable SoundDeck AppImage (with embedded icon)
       --from-source     Build from source via git + cmake
       --version <tag>   Install specific release tag (e.g. v1.1.0)
       --quick           Launch SoundDeck Quick-Switch mini player after install
@@ -72,6 +74,7 @@ while [[ "$#" -gt 0 ]]; do
     case "$1" in
         -y|--yes) AUTO_YES=true; shift ;;
         --user) USER_MODE=true; shift ;;
+        --appimage) APPIMAGE_MODE=true; shift ;;
         --from-source) FROM_SOURCE=true; shift ;;
         --version)
             [[ -n "${2:-}" ]] || { log_err "--version requires a tag (e.g. v1.1.0)"; exit 1; }
@@ -447,7 +450,9 @@ main() {
     local sums_url="${dl_base}/SHA256SUMS.txt"
 
     local asset_name=""
-    if [[ "$USER_MODE" == true ]]; then
+    if [[ "$APPIMAGE_MODE" == true ]]; then
+        asset_name="SoundDeck-${ver}-x86_64.AppImage"
+    elif [[ "$USER_MODE" == true ]]; then
         asset_name="sounddeck-${ver}-Linux.tar.gz"
     else
         case "$pm" in
@@ -459,10 +464,12 @@ main() {
     local asset_url="${dl_base}/${asset_name}"
 
     if [[ "$DRY_RUN" == true ]]; then
-        log_info "[dry-run] Release: ${tag} | Distro PM: ${pm} | User mode: ${USER_MODE}"
+        log_info "[dry-run] Release: ${tag} | Distro PM: ${pm} | User mode: ${USER_MODE} | AppImage: ${APPIMAGE_MODE}"
         echo "[dry-run] download ${sums_url}"
         echo "[dry-run] download ${asset_url} && sha256sum verify"
-        if [[ "$USER_MODE" == true ]]; then
+        if [[ "$APPIMAGE_MODE" == true ]]; then
+            echo "[dry-run] install ${asset_name} -> ${prefix}/bin/SoundDeck.AppImage"
+        elif [[ "$USER_MODE" == true ]]; then
             echo "[dry-run] extract ${asset_name} -> ${HOME}/.local/bin + ~/.local/share"
         else
             case "$pm" in
@@ -484,6 +491,23 @@ main() {
     fetch_url "$sums_url" "$work_tmp/SHA256SUMS.txt"
     fetch_url "$asset_url" "$work_tmp/${asset_name}"
     verify_checksum "$work_tmp/SHA256SUMS.txt" "$work_tmp/${asset_name}"
+
+    if [[ "$APPIMAGE_MODE" == true ]]; then
+        local target_bin="${prefix}/bin/SoundDeck.AppImage"
+        if [[ "$USER_MODE" == true ]]; then
+            run_cmd mkdir -p "${prefix}/bin"
+            run_cmd install -m 755 "$work_tmp/${asset_name}" "$target_bin"
+            run_cmd ln -sf "$target_bin" "${prefix}/bin/sounddeck-ui"
+            run_cmd ln -sf "$target_bin" "${prefix}/bin/sounddeck"
+        else
+            run_sudo mkdir -p "${prefix}/bin"
+            run_sudo install -m 755 "$work_tmp/${asset_name}" "$target_bin"
+            run_sudo ln -sf "$target_bin" "${prefix}/bin/sounddeck-ui"
+            run_sudo ln -sf "$target_bin" "${prefix}/bin/sounddeck"
+        fi
+        log_ok "Installed SoundDeck AppImage -> ${target_bin}"
+        return 0
+    fi
 
     if [[ "$USER_MODE" == true ]]; then
         install_from_tarball "$work_tmp/${asset_name}" "$prefix"
