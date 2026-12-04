@@ -121,3 +121,9 @@
   - [CMakeLists.txt](CMakeLists.txt) & [packaging/linux/install.sh](packaging/linux/install.sh): Installed `sounddeck.svg` and `com.sounddeck.App.svg` into `share/icons/hicolor/scalable/apps/`.
   - [src/frontend/gui/main_gui.c](src/frontend/gui/main_gui.c) & [src/frontend/gui/ui_window.c](src/frontend/gui/ui_window.c): Set `g_set_prgname("com.sounddeck.App")`, `g_set_application_name("SoundDeck")`, and `gtk_window_set_default_icon_name` / `gtk_window_set_icon_name` with `multimedia-volume-control` fallback.
 - **Verified:** `./run.sh --package linux` regenerated `dist/sounddeck_1.1.0_amd64.deb` and `dist/sounddeck-1.1.0-Linux.tar.gz` (verified icon + `.desktop` inside `.deb` via `dpkg-deb -c`); `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, and `./run.sh --audit` all exited with code `0`.
+
+## 2026-12-04 — Release `v1.1.1`
+
+- **Goal:** Bump version to `v1.1.1`, sync `docs/site/install.sh`, and publish the `v1.1.1` tag via `git-sync.sh` so GitHub Actions builds and publishes `.deb`, `.rpm`, `.tar.gz`, and `SHA256SUMS.txt`.
+- **Changes:** [CMakeLists.txt](CMakeLists.txt) (`1.1.1`), [docs/site/install.sh](docs/site/install.sh), `docs/site/*.html` (`v1.1.1`).
+- **Verified:** `./run.sh --test`, `./run.sh --package linux` (`sounddeck_1.1.1_amd64.deb`, `sounddeck-1.1.1-Linux.tar.gz`), and `./run.sh --audit` passed cleanly.
