@@ -179,6 +179,8 @@ int main(int argc, char **argv) {
   }
 
   sd_log_init("sounddeck-ui");
+  g_set_prgname("com.sounddeck.App");
+  g_set_application_name("SoundDeck");
   GtkApplication *app = gtk_application_new("com.sounddeck.App", flags);
   bs.app = app;
   g_signal_connect(app, "activate", G_CALLBACK(on_activate), &bs);

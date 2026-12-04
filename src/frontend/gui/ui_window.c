@@ -1744,6 +1744,12 @@ GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_overrid
     g_object_set_data(G_OBJECT(ui->window), "sd-ui", ui);
     gtk_window_set_title(GTK_WINDOW(ui->window), "SoundDeck");
     gtk_window_set_default_size(GTK_WINDOW(ui->window), 860, 620);
+    GtkIconTheme *icon_theme = gtk_icon_theme_get_default();
+    const char *icon_name = (icon_theme && gtk_icon_theme_has_icon(icon_theme, "sounddeck"))
+                                ? "sounddeck"
+                                : "multimedia-volume-control";
+    gtk_window_set_default_icon_name(icon_name);
+    gtk_window_set_icon_name(GTK_WINDOW(ui->window), icon_name);
     g_signal_connect(ui->window, "delete-event", G_CALLBACK(on_window_delete), ui);
     g_signal_connect(ui->window, "destroy", G_CALLBACK(on_window_destroy), ui);
 

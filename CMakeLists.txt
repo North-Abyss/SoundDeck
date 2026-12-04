@@ -47,6 +47,8 @@ include(GNUInstallDirs)
 install(TARGETS sounddeckd sounddeck sounddeck-ui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES src/themes/tokens/gtk_semantic.css packaging/linux/sounddeck-tray.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/sounddeck)
 install(FILES packaging/linux/sounddeck.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/linux/sounddeck.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES packaging/linux/sounddeck.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME com.sounddeck.App.svg)
 install(FILES packaging/linux/sounddeckd.service DESTINATION lib/systemd/user)
 
 set(CPACK_PACKAGE_NAME "sounddeck")

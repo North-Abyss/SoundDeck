@@ -110,3 +110,14 @@
   - [docs/site/faq.html](docs/site/faq.html) & `docs/site/*.html`: Added a dedicated FAQs & Help Guide page and topbar `? Help` + navigation links across all docs pages.
   - [tests/unit/test_combine_and_profiles.c](tests/unit/test_combine_and_profiles.c): Added unit assertions for live 3-member `multi_enable` `previous_default_sink` preservation and `{"cmd":"logs"}` output.
 - **Verified:** `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, `./run.sh --audit`, `verify_code_rules.py --strict`, and Playwright `faq.html` check (`0` errors, `0` overflow) all passed.
+
+## 2026-12-04 — GNOME Window/Dock Icon Fix & Updated Linux Packages (`dist/`)
+
+- **Goal:** Fix the generic gear icon shown for `sounddeck-ui` in GNOME Overview/Dock and rebuild the Linux packages in `dist/`.
+- **Root Cause:** `sounddeck.desktop` lacked `StartupWMClass=com.sounddeck.App`, `sounddeck-ui` did not set `g_set_prgname("com.sounddeck.App")` or `gtk_window_set_icon_name`, and no `hicolor` SVG icon was installed for `sounddeck` / `com.sounddeck.App`.
+- **Changes:**
+  - [packaging/linux/sounddeck.svg](packaging/linux/sounddeck.svg): Added branded 64x64 SoundDeck SVG icon.
+  - [packaging/linux/sounddeck.desktop](packaging/linux/sounddeck.desktop) & [packaging/linux/sounddeck-tray.desktop](packaging/linux/sounddeck-tray.desktop): Set `Icon=sounddeck` and added `StartupWMClass=com.sounddeck.App`.
+  - [CMakeLists.txt](CMakeLists.txt) & [packaging/linux/install.sh](packaging/linux/install.sh): Installed `sounddeck.svg` and `com.sounddeck.App.svg` into `share/icons/hicolor/scalable/apps/`.
+  - [src/frontend/gui/main_gui.c](src/frontend/gui/main_gui.c) & [src/frontend/gui/ui_window.c](src/frontend/gui/ui_window.c): Set `g_set_prgname("com.sounddeck.App")`, `g_set_application_name("SoundDeck")`, and `gtk_window_set_default_icon_name` / `gtk_window_set_icon_name` with `multimedia-volume-control` fallback.
+- **Verified:** `./run.sh --package linux` regenerated `dist/sounddeck_1.1.0_amd64.deb` and `dist/sounddeck-1.1.0-Linux.tar.gz` (verified icon + `.desktop` inside `.deb` via `dpkg-deb -c`); `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, and `./run.sh --audit` all exited with code `0`.
