@@ -287,9 +287,13 @@ install_from_tarball() {
     [[ -n "$root_sub" ]] || root_sub="$extract_dir"
 
     if [[ "$USER_MODE" == true ]]; then
-        run_cmd mkdir -p "$prefix/bin" "$prefix/share/sounddeck" "$prefix/share/applications" "$HOME/.config/autostart" "$HOME/.config/systemd/user"
+        run_cmd mkdir -p "$prefix/bin" "$prefix/share/sounddeck" "$prefix/share/applications" "$prefix/share/icons/hicolor/scalable/apps" "$HOME/.config/autostart" "$HOME/.config/systemd/user"
         run_cmd install -m 755 "$root_sub/bin/sounddeckd" "$root_sub/bin/sounddeck" "$root_sub/bin/sounddeck-ui" "$prefix/bin/"
         run_cmd install -m 644 "$root_sub/share/sounddeck/gtk_semantic.css" "$prefix/share/sounddeck/gtk_semantic.css"
+        if [[ -f "$root_sub/share/icons/hicolor/scalable/apps/sounddeck.svg" ]]; then
+            run_cmd install -m 644 "$root_sub/share/icons/hicolor/scalable/apps/sounddeck.svg" "$prefix/share/icons/hicolor/scalable/apps/sounddeck.svg"
+            run_cmd install -m 644 "$root_sub/share/icons/hicolor/scalable/apps/sounddeck.svg" "$prefix/share/icons/hicolor/scalable/apps/com.sounddeck.App.svg"
+        fi
         if [[ -f "$root_sub/share/sounddeck/sounddeck-tray.desktop" ]]; then
             run_cmd install -m 644 "$root_sub/share/sounddeck/sounddeck-tray.desktop" "$prefix/share/sounddeck/sounddeck-tray.desktop"
         fi
