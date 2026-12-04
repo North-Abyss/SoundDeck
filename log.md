@@ -127,3 +127,12 @@
 - **Goal:** Bump version to `v1.1.1`, sync `docs/site/install.sh`, and publish the `v1.1.1` tag via `git-sync.sh` so GitHub Actions builds and publishes `.deb`, `.rpm`, `.tar.gz`, and `SHA256SUMS.txt`.
 - **Changes:** [CMakeLists.txt](CMakeLists.txt) (`1.1.1`), [docs/site/install.sh](docs/site/install.sh), `docs/site/*.html` (`v1.1.1`).
 - **Verified:** `./run.sh --test`, `./run.sh --package linux` (`sounddeck_1.1.1_amd64.deb`, `sounddeck-1.1.1-Linux.tar.gz`), and `./run.sh --audit` passed cleanly.
+
+## 2026-12-04 — Portable AppImage Packaging (`--appimage`) with Embedded Icon
+
+- **Goal:** Add an AppImage build/release pipeline and `--appimage` installer option with the SoundDeck PNG/SVG icon embedded for file managers and Linux docks.
+- **Changes:**
+  - [packaging/linux/build_appimage.sh](packaging/linux/build_appimage.sh): Stages `AppDir`, renders 256×256 `sounddeck.png` + `.DirIcon`, embeds `sounddeck.desktop` and `AppRun`, and packages `dist/SoundDeck-<ver>-x86_64.AppImage`.
+  - [.github/workflows/release.yml](.github/workflows/release.yml): Added `build-appimage` job to upload `dist/*.AppImage` to GitHub Releases and `SHA256SUMS.txt`.
+  - [packaging/linux/install.sh](packaging/linux/install.sh), [docs/site/install.sh](docs/site/install.sh), & [docs/site/install.html](docs/site/install.html): Added `--appimage` flag to download, SHA256-verify, and install `SoundDeck.AppImage`.
+- **Verified:** `./packaging/linux/build_appimage.sh` built `dist/SoundDeck-1.1.1-x86_64.AppImage` cleanly with valid PNG `.DirIcon`; `./packaging/linux/install.sh --appimage --dry-run`, `./run.sh --test`, and `./run.sh --audit` all passed.
