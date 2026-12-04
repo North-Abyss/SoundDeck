@@ -11,6 +11,7 @@
 #include "combine.h"
 #include "profile_store.h"
 #include "sd_json.h"
+#include "sd_log.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -475,7 +476,15 @@ char *sd_daemon_handle_json(SdDaemonState *st, const char *req_json) {
                 mc++;
             }
         }
-        bool ok = sd_combine_enable(st->runner, parsed, mc, st->snapshot.default_sink_name, &st->combine);
+        char prev_default[SD_MAX_NAME_LEN];
+        if (st->combine.active && st->combine.previous_default_sink[0]) {
+            snprintf(prev_default, sizeof(prev_default), "%s", st->combine.previous_default_sink);
+        } else {
+            snprintf(prev_default, sizeof(prev_default), "%s", st->snapshot.default_sink_name);
+        }
+        bool ok = sd_combine_enable(st->runner, parsed, mc, prev_default, &st->combine);
+        sd_log_write(ok ? SD_LOG_INFO : SD_LOG_ERROR, "daemon",
+                     "multi_enable members=%d ok=%d", mc, ok ? 1 : 0);
         if (ok) {
             move_all_playback_streams_to(st, SD_COMBINE_SINK_NAME);
             st->topology_seq++;
@@ -486,12 +495,15 @@ char *sd_daemon_handle_json(SdDaemonState *st, const char *req_json) {
         const char *sn = sd_json_get_str(req, "sink_name", "");
         int ms = sd_json_get_int(req, "delay_ms", 0);
         bool ok = sd_combine_update_delay(st->runner, &st->combine, sn, ms);
+        sd_log_write(ok ? SD_LOG_INFO : SD_LOG_WARN, "daemon",
+                     "multi_update_delay sink=%s ms=%d ok=%d", sn, ms, ok ? 1 : 0);
         if (ok) st->topology_seq++;
         reply = resp_simple(ok, ok ? "delay updated" : "delay update failed");
     } else if (strcmp(cmd, "multi_disable") == 0) {
         char restore[SD_MAX_NAME_LEN];
         snprintf(restore, sizeof(restore), "%s", st->combine.previous_default_sink);
         bool ok = sd_combine_disable(st->runner, &st->combine);
+        sd_log_write(SD_LOG_INFO, "daemon", "multi_disable ok=%d restore=%s", ok ? 1 : 0, restore);
         if (ok) {
             if (restore[0]) move_all_playback_streams_to(st, restore);
             st->topology_seq++;
@@ -565,6 +577,15 @@ char *sd_daemon_handle_json(SdDaemonState *st, const char *req_json) {
         }
         bool ok = found && sd_profile_save(st->config_path, &st->config);
         reply = resp_simple(ok, ok ? "profile deleted" : "profile not found");
+    } else if (strcmp(cmd, "logs") == 0) {
+        char *logs = sd_log_dump_alloc();
+        SdStrBuf sb;
+        sd_sb_init(&sb);
+        sd_sb_append(&sb, "{\"ok\":true,\"logs\":");
+        sd_sb_append_json_str(&sb, logs ? logs : "");
+        sd_sb_append(&sb, "}\n");
+        free(logs);
+        reply = sb.data;
     } else if (strcmp(cmd, "shutdown") == 0) {
         st->should_exit = true;
         reply = resp_simple(true, "shutting down");

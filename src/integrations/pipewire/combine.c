@@ -9,6 +9,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "combine.h"
+#include "sd_log.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,10 +67,13 @@ bool sd_combine_enable(
         int clamped = sd_clamp_delay_ms(members[i].delay_ms);
         int pid = spawn_member_loopback(runner, members[i].sink_name, clamped, i);
         if (pid <= 0) {
+            sd_log_write(SD_LOG_ERROR, "combine", "failed to spawn pw-loopback for %s", members[i].sink_name);
             out_session->active = true;
             sd_combine_disable(runner, out_session);
             return false;
         }
+        sd_log_write(SD_LOG_INFO, "combine", "spawned sd_multi_%d pid=%d sink=%s delay=%dms",
+                     i, pid, members[i].sink_name, clamped);
         SdCombineMember *dst = &out_session->members[out_session->member_count++];
         snprintf(dst->sink_name, sizeof(dst->sink_name), "%s", members[i].sink_name);
         dst->delay_ms = clamped;

@@ -7,6 +7,7 @@
  * prefixes, registers the GNOME/KDE top-bar StatusNotifierItem indicator, and
  * supports `--quick` (compact mini switcher), `--background`, and `--quit`.
  */
+#include "sd_log.h"
 #include "tray_icon.h"
 #include "ui_window.h"
 #include <stdbool.h>
@@ -177,6 +178,7 @@ int main(int argc, char **argv) {
     flags |= G_APPLICATION_NON_UNIQUE;
   }
 
+  sd_log_init("sounddeck-ui");
   GtkApplication *app = gtk_application_new("com.sounddeck.App", flags);
   bs.app = app;
   g_signal_connect(app, "activate", G_CALLBACK(on_activate), &bs);

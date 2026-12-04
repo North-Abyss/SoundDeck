@@ -9,6 +9,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "daemon.h"
 #include "ipc_client.h"
+#include "sd_log.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -111,6 +112,7 @@ int main(int argc, char **argv) {
     if (sd_ipc_ping(sock_path)) {
         return 0; /* Already running */
     }
+    sd_log_init("sounddeckd");
     if (ensure_only || daemonize) {
         pid_t bg = fork();
         if (bg < 0) return 1;

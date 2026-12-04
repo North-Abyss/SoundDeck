@@ -13,6 +13,7 @@ pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
 
 add_library(sounddeck_core STATIC
     src/shared/sd_json.c
+    src/shared/sd_log.c
     src/integrations/pipewire/parser.c
     src/integrations/pipewire/router.c
     src/integrations/pipewire/combine.c
@@ -26,7 +27,7 @@ target_include_directories(sounddeck_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/backend
     ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend/gui
 )
-target_link_libraries(sounddeck_core PUBLIC m)
+target_link_libraries(sounddeck_core PUBLIC m pthread)
 
 add_executable(sounddeckd src/backend/main_daemon.c)
 target_link_libraries(sounddeckd PRIVATE sounddeck_core)

@@ -100,3 +100,13 @@
   - [tests/e2e/test_ui_broadway_and_atspi.py](tests/e2e/test_ui_broadway_and_atspi.py): Replaced fixed sleeps with readiness polling (`8s` for `broadwayd` HTTP listener, `15s` for initial `snapshot` IPC request with early exit check).
   - [.github/workflows/ci.yml](.github/workflows/ci.yml): Split the monolithic `build-and-test` job into four independent CI check lines: `Build & Package` (`build`), `Unit Tests` (`test`), `Broadway UI E2E` (`ui-e2e` with `dbus-run-session`), and `PT Governance & Code Rules` (`audit`).
 - **Verified:** `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, and `./run.sh --audit` all passed locally (`0` errors).
+
+## 2026-12-04 — Live Multi-Output Toggle Fix, Diagnostic Logging, & In-App/Web Help FAQs
+
+- **Goal:** Fix checking/adding a 2nd/3rd Bluetooth speaker while Multi-Output is active, add a diagnostic logging system with Menu export, and add Help & FAQ guides in both the GTK3 app and `docs/site/`.
+- **Changes:**
+  - [src/frontend/gui/ui_window.c](src/frontend/gui/ui_window.c) & [src/backend/daemon.c](src/backend/daemon.c): Connected `"toggled"` on Multi-Output speaker checkboxes to live-restart `multi_enable` with all checked speakers, and preserved `previous_default_sink` when re-enabling an active combine session.
+  - [src/shared/sd_log.h](src/shared/sd_log.h), [src/shared/sd_log.c](src/shared/sd_log.c), [CMakeLists.txt](CMakeLists.txt), [src/integrations/pipewire/combine.c](src/integrations/pipewire/combine.c), [src/backend/main_daemon.c](src/backend/main_daemon.c), [src/frontend/gui/main_gui.c](src/frontend/gui/main_gui.c): Added thread-safe ring-buffer + rotating `$XDG_STATE_HOME/sounddeck/sounddeck.log` logger, `{"cmd":"logs"}` daemon IPC, and in-app header `? Help` dialog + Menu button (`Export Diagnostic Logs...` / `Copy Logs to Clipboard`).
+  - [docs/site/faq.html](docs/site/faq.html) & `docs/site/*.html`: Added a dedicated FAQs & Help Guide page and topbar `? Help` + navigation links across all docs pages.
+  - [tests/unit/test_combine_and_profiles.c](tests/unit/test_combine_and_profiles.c): Added unit assertions for live 3-member `multi_enable` `previous_default_sink` preservation and `{"cmd":"logs"}` output.
+- **Verified:** `./run.sh --test`, `./run.sh --build`, `./scripts/dev/verify_ui.sh`, `./run.sh --audit`, `verify_code_rules.py --strict`, and Playwright `faq.html` check (`0` errors, `0` overflow) all passed.

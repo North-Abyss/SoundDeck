@@ -194,9 +194,37 @@ int main(void) {
          strcmp(m.last_move_target, SD_COMBINE_SINK_NAME) == 0);
   free(r3);
 
+  /* Live-adding a 3rd Bluetooth device while Multi-Output is active preserves previous_default_sink */
+  char expected_prev[SD_MAX_NAME_LEN];
+  snprintf(expected_prev, sizeof(expected_prev), "%s",
+           st.combine.previous_default_sink);
+  assert(expected_prev[0] != '\0');
+  char *r3b = sd_daemon_handle_json(
+      &st, "{\"cmd\":\"multi_enable\",\"members\":[{\"sink_name\":\"alsa_"
+           "output.pci-0000_00_1f.3.analog-stereo\",\"delay_ms\":240},{\"sink_"
+           "name\":\"bluez_output.41:42:A1:23:DE:57\",\"delay_ms\":0},{\"sink_"
+           "name\":\"bluez_output.AA:BB:CC:DD:EE:FF\",\"delay_ms\":0}]}");
+  assert(strstr(r3b, "\"ok\":true") != NULL);
+  assert(st.combine.member_count == 3);
+  assert(strcmp(st.combine.previous_default_sink, expected_prev) == 0);
+  free(r3b);
+
+  /* Restore 2-member combine for profile_save assertion below */
+  char *r3c = sd_daemon_handle_json(
+      &st, "{\"cmd\":\"multi_enable\",\"members\":[{\"sink_name\":\"alsa_"
+           "output.pci-0000_00_1f.3.analog-stereo\",\"delay_ms\":240},{\"sink_"
+           "name\":\"bluez_output.41:42:A1:23:DE:57\",\"delay_ms\":0}]}");
+  assert(strstr(r3c, "\"ok\":true") != NULL);
+  free(r3c);
+
   char *rseq = sd_daemon_handle_json(&st, "{\"cmd\":\"seq\"}");
-  assert(strstr(rseq, "\"seq\":2") != NULL);
+  assert(strstr(rseq, "\"seq\":4") != NULL);
   free(rseq);
+
+  char *rlogs = sd_daemon_handle_json(&st, "{\"cmd\":\"logs\"}");
+  assert(strstr(rlogs, "\"ok\":true") != NULL &&
+         strstr(rlogs, "multi_enable") != NULL);
+  free(rlogs);
 
   char *r4 = sd_daemon_handle_json(
       &st, "{\"cmd\":\"profile_save\",\"name\":\"DualBT\",\"auto_apply_bt_"

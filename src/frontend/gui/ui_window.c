@@ -13,6 +13,7 @@
 #include "models.h"
 #include "ipc_client.h"
 #include "sd_json.h"
+#include "sd_log.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -28,6 +29,7 @@ typedef struct {
     GtkWidget *layout_btn;
     GtkWidget *quick_btn;
     GtkWidget *bg_btn;
+    GtkWidget *menu_popover;
     GtkWidget *apps_box;
     GtkWidget *multi_box;
     GtkWidget *profiles_box;
@@ -804,12 +806,8 @@ static void on_multi_delay_changed(GtkRange *range, gpointer data) {
     rc->ui->delay_timer_id = g_timeout_add(140, on_delay_debounce_fire, rc->ui);
 }
 
-static void on_multi_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer data) {
-    (void)pspec;
-    SdUiApp *ui = (SdUiApp *)data;
-    if (ui->suppressing_signals) return;
-    bool active = gtk_switch_get_active(sw);
-    if (!active) {
+static void apply_multi_from_ui(SdUiApp *ui, bool enable) {
+    if (!enable) {
         send_async_cmd(ui, "{\"cmd\":\"multi_disable\"}\n", true);
         return;
     }
@@ -839,13 +837,31 @@ static void on_multi_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer d
     if (count < SD_MIN_COMBINE_TARGETS) {
         set_status(ui, "Select at least 2 output speakers first");
         ui->suppressing_signals = true;
-        gtk_switch_set_active(sw, FALSE);
+        gtk_switch_set_active(GTK_SWITCH(ui->multi_switch), FALSE);
         ui->suppressing_signals = false;
+        if (gtk_switch_get_state(GTK_SWITCH(ui->multi_switch))) {
+            send_async_cmd(ui, "{\"cmd\":\"multi_disable\"}\n", true);
+        }
         sd_sb_free(&sb);
         return;
     }
     send_async_cmd(ui, sb.data, true);
     sd_sb_free(&sb);
+}
+
+static void on_multi_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer data) {
+    (void)pspec;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    apply_multi_from_ui(ui, gtk_switch_get_active(sw));
+}
+
+static void on_multi_member_toggled(GtkToggleButton *btn, gpointer data) {
+    (void)btn;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    if (!gtk_switch_get_active(GTK_SWITCH(ui->multi_switch))) return;
+    apply_multi_from_ui(ui, true);
 }
 
 static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonValue *cfg) {
@@ -886,6 +902,7 @@ static void build_multi_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJsonVa
         GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
         GtkWidget *chk = gtk_check_button_new_with_label(desc);
         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(chk), checked);
+        g_signal_connect(chk, "toggled", G_CALLBACK(on_multi_member_toggled), ui);
         gtk_box_pack_start(GTK_BOX(top), chk, TRUE, TRUE, 0);
         gtk_box_pack_start(GTK_BOX(top), make_color_pill(bt ? "Bluetooth" : "Wired", mcolor), FALSE, FALSE, 0);
         gtk_box_pack_start(GTK_BOX(card), top, FALSE, FALSE, 0);
@@ -1464,6 +1481,186 @@ static void on_quick_btn_toggled(GtkToggleButton *btn, gpointer data) {
     apply_quick_mode_ui(ui);
 }
 
+static void add_faq_card(GtkWidget *box, const char *q, const char *a) {
+    GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    add_class(card, "sounddeck-card");
+    GtkWidget *qlbl = gtk_label_new(q);
+    add_class(qlbl, "sounddeck-section-title");
+    gtk_label_set_line_wrap(GTK_LABEL(qlbl), TRUE);
+    gtk_label_set_xalign(GTK_LABEL(qlbl), 0.0);
+    GtkWidget *albl = gtk_label_new(a);
+    add_class(albl, "sounddeck-dim");
+    gtk_label_set_line_wrap(GTK_LABEL(albl), TRUE);
+    gtk_label_set_xalign(GTK_LABEL(albl), 0.0);
+    gtk_label_set_selectable(GTK_LABEL(albl), TRUE);
+    gtk_box_pack_start(GTK_BOX(card), qlbl, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(card), albl, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), card, FALSE, FALSE, 0);
+}
+
+static void show_help_dialog(SdUiApp *ui) {
+    if (!ui || ui->destroyed) return;
+    sd_log_write(SD_LOG_INFO, "ui", "opened Help & FAQs dialog");
+    GtkWidget *dlg = gtk_dialog_new_with_buttons(
+        "SoundDeck Help & FAQs",
+        GTK_WINDOW(ui->window),
+        GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+        "Close", GTK_RESPONSE_CLOSE,
+        NULL);
+    gtk_window_set_default_size(GTK_WINDOW(dlg), 620, 520);
+
+    GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dlg));
+    GtkWidget *sc = gtk_scrolled_window_new(NULL, NULL);
+    gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(sc), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+    gtk_widget_set_vexpand(sc, TRUE);
+
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+    add_class(box, "sounddeck-page");
+
+    GtkWidget *banner = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    add_class(banner, "sounddeck-banner");
+    GtkWidget *btitle = gtk_label_new("SoundDeck Quick Guide & Frequently Asked Questions");
+    add_class(btitle, "sounddeck-section-title");
+    gtk_label_set_xalign(GTK_LABEL(btitle), 0.0);
+    GtkWidget *bsub = gtk_label_new("Online docs & troubleshooting: https://north-abyss.github.io/SoundDeck/faq.html");
+    add_class(bsub, "sounddeck-dim");
+    gtk_label_set_xalign(GTK_LABEL(bsub), 0.0);
+    gtk_label_set_selectable(GTK_LABEL(bsub), TRUE);
+    gtk_box_pack_start(GTK_BOX(banner), btitle, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(banner), bsub, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(box), banner, FALSE, FALSE, 0);
+
+    add_faq_card(box,
+        "1. Play ONLY one app (e.g. Music Player) on multiple Bluetooth/wired speakers while watching Anime",
+        "Step 1: Open the Multi-Output tab, check all Bluetooth/wired speakers you want for music, and turn Multi-Output ON.\n"
+        "Step 2: Open Apps & Routing. Keep your Music Player set to 'SoundDeck Multi-Output'.\n"
+        "Step 3: Change your Anime browser/player (e.g. Firefox/VLC) dropdown to 'Built-in Audio' (or your own headset), and optionally click 'Set Default' on your own speaker.");
+
+    add_faq_card(box,
+        "2. I checked a 2nd or 3rd Bluetooth speaker in Multi-Output, why didn't it play?",
+        "Toggling a checkbox while Multi-Output is active now automatically restarts the combine bus with all checked speakers. "
+        "If a Bluetooth headset is still silent:\n"
+        "- Verify its volume is above 0% and unmuted under Outputs & Microphones.\n"
+        "- Ensure the headset is in A2DP playback mode (not HFP/Hands-Free call mode) in GNOME Settings.\n"
+        "- Export diagnostic logs from the top-right Menu button to inspect pw-loopback worker PIDs.");
+
+    add_faq_card(box,
+        "3. How do I remove echo between Wired Speakers and Bluetooth Headphones?",
+        "Keep Bluetooth devices at 0 ms delay, and drag the Wired Speaker delay slider to ~180–250 ms until both sound in sync. "
+        "Hold Ctrl while dragging or scrolling a slider to snap in 25 ms steps.");
+
+    add_faq_card(box,
+        "4. How do I quickly switch audio or export diagnostic logs?",
+        "Use the Quick-Switch button (or Top-Bar Tray icon) for a compact mini player, or open the top-right Menu button to export/copy full sounddeckd + UI logs.");
+
+    gtk_container_add(GTK_CONTAINER(sc), box);
+    gtk_box_pack_start(GTK_BOX(content), sc, TRUE, TRUE, 0);
+    gtk_widget_show_all(dlg);
+    gtk_dialog_run(GTK_DIALOG(dlg));
+    gtk_widget_destroy(dlg);
+}
+
+static void on_help_clicked(GtkButton *btn, gpointer data) {
+    (void)btn;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui && ui->menu_popover) gtk_popover_popdown(GTK_POPOVER(ui->menu_popover));
+    show_help_dialog(ui);
+}
+
+static void on_logs_done(GObject *src, GAsyncResult *res, gpointer data) {
+    (void)src;
+    AsyncIpcReq *req = (AsyncIpcReq *)data;
+    SdUiApp *ui = req->ui;
+    bool to_clipboard = req->refresh_after;
+    char *raw = g_task_propagate_pointer(G_TASK(res), NULL);
+    if (!ui || ui->destroyed) {
+        free(raw);
+        return;
+    }
+
+    SdStrBuf report;
+    sd_sb_init(&report);
+    sd_sb_append(&report, "=== SoundDeck Diagnostic Logs ===\n");
+    sd_sb_appendf(&report, "Layout: %s | Card Style: %s | Prevent Ducking: %s\n\n",
+                  ui->grid_layout ? "grid" : "list",
+                  ui->tinted_cards ? "tinted" : "accent",
+                  ui->prevent_ducking ? "true" : "false");
+
+    sd_sb_append(&report, "--- sounddeckd Logs ---\n");
+    if (raw) {
+        SdJsonValue *root = sd_json_parse(raw);
+        const char *dlogs = root ? sd_json_get_str(root, "logs", "") : "";
+        sd_sb_append(&report, (dlogs && dlogs[0]) ? dlogs : "(no daemon logs recorded yet)\n");
+        if (root) sd_json_free(root);
+        free(raw);
+    } else {
+        sd_sb_append(&report, "(unable to reach sounddeckd socket)\n");
+    }
+
+    sd_sb_append(&report, "\n--- sounddeck-ui Logs ---\n");
+    char *uilog = sd_log_dump_alloc();
+    sd_sb_append(&report, (uilog && uilog[0]) ? uilog : "(no UI logs recorded yet)\n");
+    free(uilog);
+
+    if (to_clipboard) {
+        GtkClipboard *cb = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+        gtk_clipboard_set_text(cb, report.data, -1);
+        set_status(ui, "Diagnostic logs copied to clipboard");
+        sd_sb_free(&report);
+        return;
+    }
+
+    GtkWidget *fc = gtk_file_chooser_dialog_new(
+        "Export SoundDeck Diagnostic Logs",
+        GTK_WINDOW(ui->window),
+        GTK_FILE_CHOOSER_ACTION_SAVE,
+        "Cancel", GTK_RESPONSE_CANCEL,
+        "Save", GTK_RESPONSE_ACCEPT,
+        NULL);
+    gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(fc), TRUE);
+    gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(fc), "sounddeck-logs.txt");
+    if (gtk_dialog_run(GTK_DIALOG(fc)) == GTK_RESPONSE_ACCEPT) {
+        char *path = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(fc));
+        if (path) {
+            FILE *f = fopen(path, "w");
+            if (f) {
+                fputs(report.data, f);
+                fclose(f);
+                set_status(ui, "Diagnostic logs exported");
+                sd_log_write(SD_LOG_INFO, "ui", "exported logs to %s", path);
+            } else {
+                set_status(ui, "Failed to write log file");
+            }
+            g_free(path);
+        }
+    }
+    gtk_widget_destroy(fc);
+    sd_sb_free(&report);
+}
+
+static void request_logs_and_export(SdUiApp *ui, bool to_clipboard) {
+    if (!ui || ui->destroyed) return;
+    if (ui->menu_popover) gtk_popover_popdown(GTK_POPOVER(ui->menu_popover));
+    AsyncIpcReq *req = g_new0(AsyncIpcReq, 1);
+    req->ui = ui_ref(ui);
+    req->payload = strdup("{\"cmd\":\"logs\"}\n");
+    req->refresh_after = to_clipboard;
+    GTask *task = g_task_new(NULL, NULL, on_logs_done, req);
+    g_task_set_task_data(task, req, async_req_free);
+    g_task_run_in_thread(task, ipc_worker_thread);
+    g_object_unref(task);
+}
+
+static void on_export_logs_clicked(GtkButton *btn, gpointer data) {
+    (void)btn;
+    request_logs_and_export((SdUiApp *)data, false);
+}
+
+static void on_copy_logs_clicked(GtkButton *btn, gpointer data) {
+    (void)btn;
+    request_logs_and_export((SdUiApp *)data, true);
+}
+
 static void on_bg_btn_toggled(GtkToggleButton *btn, gpointer data) {
     SdUiApp *ui = (SdUiApp *)data;
     if (ui->suppressing_signals) return;
@@ -1586,6 +1783,43 @@ GtkWidget *sd_create_main_window(GtkApplication *app, const char *socket_overrid
     set_a11y(ui->bg_btn, "btn-bg-mode", "Background Mode");
     g_signal_connect(ui->bg_btn, "toggled", G_CALLBACK(on_bg_btn_toggled), ui);
 
+    GtkWidget *help_btn = gtk_button_new_from_icon_name("help-browser-symbolic", GTK_ICON_SIZE_BUTTON);
+    gtk_widget_set_tooltip_text(help_btn, "Help & FAQs — Multi-Output & Per-App Routing Guide");
+    set_a11y(help_btn, "btn-help", "Help & FAQs");
+    g_signal_connect(help_btn, "clicked", G_CALLBACK(on_help_clicked), ui);
+
+    GtkWidget *menu_btn = gtk_menu_button_new();
+    gtk_button_set_image(GTK_BUTTON(menu_btn),
+                         gtk_image_new_from_icon_name("open-menu-symbolic", GTK_ICON_SIZE_BUTTON));
+    gtk_widget_set_tooltip_text(menu_btn, "Menu: Export Logs & Help");
+    set_a11y(menu_btn, "btn-menu", "Menu");
+
+    GtkWidget *popover = gtk_popover_new(menu_btn);
+    ui->menu_popover = popover;
+    GtkWidget *m_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_container_set_border_width(GTK_CONTAINER(m_box), 8);
+
+    GtkWidget *m_help = gtk_model_button_new();
+    g_object_set(m_help, "text", "Help & FAQs", NULL);
+    g_signal_connect(m_help, "clicked", G_CALLBACK(on_help_clicked), ui);
+
+    GtkWidget *m_export = gtk_model_button_new();
+    g_object_set(m_export, "text", "Export Diagnostic Logs...", NULL);
+    g_signal_connect(m_export, "clicked", G_CALLBACK(on_export_logs_clicked), ui);
+
+    GtkWidget *m_copy = gtk_model_button_new();
+    g_object_set(m_copy, "text", "Copy Logs to Clipboard", NULL);
+    g_signal_connect(m_copy, "clicked", G_CALLBACK(on_copy_logs_clicked), ui);
+
+    gtk_box_pack_start(GTK_BOX(m_box), m_help, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(m_box), m_export, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(m_box), m_copy, FALSE, FALSE, 0);
+    gtk_widget_show_all(m_box);
+    gtk_container_add(GTK_CONTAINER(popover), m_box);
+    gtk_menu_button_set_popover(GTK_MENU_BUTTON(menu_btn), popover);
+
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), menu_btn);
+    gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), help_btn);
     gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->layout_btn);
     gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->quick_btn);
     gtk_header_bar_pack_end(GTK_HEADER_BAR(hbar), ui->bg_btn);
