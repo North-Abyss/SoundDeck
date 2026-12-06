@@ -147,3 +147,11 @@
   - [tests/unit/test_combine_and_profiles.c](tests/unit/test_combine_and_profiles.c): Added `XDG_CONFIG_HOME` autostart enable/disable roundtrip test.
   - [VERSION](VERSION), [docs/site/cli.html](docs/site/cli.html), `docs/site/*.html`: Bumped to `1.2.0` and documented new CLI subcommands.
 - **Verified:** `./run.sh --test`, `./run.sh --build`, `./run.sh --package linux`, `./packaging/linux/build_appimage.sh`, `./scripts/dev/verify_ui.sh`, `./run.sh --audit`, and `verify_code_rules.py --strict` all exited with code `0`.
+
+## 2026-12-06 — Fix `build_appimage.sh` Permissions & Release `v1.1.2`
+
+- **Goal:** Fix `Permission denied` on `./packaging/linux/build_appimage.sh` in GitHub Actions and keep patch versioning (`1.1.2`) under `v1.1.x`.
+- **Changes:**
+  - [packaging/linux/build_appimage.sh](packaging/linux/build_appimage.sh) & [.github/workflows/release.yml](.github/workflows/release.yml): Marked `build_appimage.sh` executable (`100755`) in git index and invoked via `bash ./packaging/linux/build_appimage.sh`.
+  - [VERSION](VERSION), [CMakeLists.txt](CMakeLists.txt), `docs/site/*.html`: Set version to `1.1.2` and replaced `v1.2.0` tag with `v1.1.2`.
+- **Verified:** `./run.sh --test`, `./run.sh --package linux`, `bash ./packaging/linux/build_appimage.sh` (`dist/SoundDeck-1.1.2-x86_64.AppImage`), and `./run.sh --audit` all passed (`0` errors).
