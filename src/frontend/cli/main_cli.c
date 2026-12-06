@@ -8,15 +8,25 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "ipc_client.h"
+#include "sd_autostart.h"
 #include "sd_json.h"
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static void print_usage(void) {
     printf("SoundDeck CLI (works alongside qpwgraph)\n\n"
            "Usage:\n"
+           "  sounddeck start [--background|--quick] [--profile <name>]\n"
+           "  sounddeck stop\n"
+           "  sounddeck autostart <on|off|status>\n"
+           "  sounddeck prefs [list]\n"
+           "  sounddeck prefs set <layout|style|ducking> <value>\n"
+           "  sounddeck prefs set color <device_name> <blue|purple|teal|amber|red|green|none>\n"
+           "  sounddeck logs\n"
            "  sounddeck status\n"
            "  sounddeck vol <node_id|name> <0..150>\n"
            "  sounddeck mute <node_id|name> <on|off>\n"
@@ -106,7 +116,134 @@ int main(int argc, char **argv) {
     sd_sb_init(&sb);
     int rc = 1;
 
-    if (strcmp(argv[1], "status") == 0) {
+    if (strcmp(argv[1], "start") == 0) {
+        const char *ui_flag = NULL;
+        const char *prof_name = NULL;
+        for (int i = 2; i < argc; i++) {
+            if (strcmp(argv[i], "--background") == 0 || strcmp(argv[i], "-b") == 0) {
+                ui_flag = "--background";
+            } else if (strcmp(argv[i], "--quick") == 0 || strcmp(argv[i], "-q") == 0) {
+                ui_flag = "--quick";
+            } else if (strcmp(argv[i], "--profile") == 0 && i + 1 < argc) {
+                prof_name = argv[++i];
+            }
+        }
+        char *snap = sd_ipc_request(NULL, "{\"cmd\":\"snapshot\"}\n", true);
+        if (!snap) {
+            fprintf(stderr, "sounddeck: failed to start sounddeckd\n");
+            sd_sb_free(&sb);
+            return 1;
+        }
+        free(snap);
+        if (prof_name) {
+            sd_sb_append(&sb, "{\"cmd\":\"profile_load\",\"name\":");
+            sd_sb_append_json_str(&sb, prof_name);
+            sd_sb_append(&sb, "}\n");
+            rc = send_and_print(sb.data, false);
+            if (rc != 0) {
+                sd_sb_free(&sb);
+                return rc;
+            }
+        }
+        pid_t pid = fork();
+        if (pid == 0) {
+            setsid();
+            int devnull = open("/dev/null", O_RDWR);
+            if (devnull >= 0) {
+                dup2(devnull, STDIN_FILENO);
+                dup2(devnull, STDOUT_FILENO);
+                dup2(devnull, STDERR_FILENO);
+                if (devnull > 2) close(devnull);
+            }
+            if (ui_flag) {
+                execlp("sounddeck-ui", "sounddeck-ui", ui_flag, (char *)NULL);
+            } else {
+                execlp("sounddeck-ui", "sounddeck-ui", (char *)NULL);
+            }
+            _exit(127);
+        }
+        printf("OK: sounddeck started%s%s%s\n",
+               ui_flag ? " (" : "", ui_flag ? ui_flag : "", ui_flag ? ")" : "");
+        rc = (pid > 0) ? 0 : 1;
+    } else if (strcmp(argv[1], "stop") == 0) {
+        int qrc = system("sounddeck-ui --quit >/dev/null 2>&1 || true");
+        (void)qrc;
+        char *resp = sd_ipc_request(NULL, "{\"cmd\":\"shutdown\"}\n", false);
+        if (resp) {
+            free(resp);
+            printf("OK: sounddeck UI & daemon stopped\n");
+        } else {
+            printf("OK: sounddeck UI stopped (daemon not running)\n");
+        }
+        rc = 0;
+    } else if (strcmp(argv[1], "autostart") == 0 && argc >= 3) {
+        if (strcmp(argv[2], "on") == 0 || strcmp(argv[2], "enable") == 0) {
+            bool ok = sd_autostart_set(true, true);
+            printf("%s: login autostart %s\n", ok ? "OK" : "ERR", ok ? "enabled" : "failed");
+            rc = ok ? 0 : 1;
+        } else if (strcmp(argv[2], "off") == 0 || strcmp(argv[2], "disable") == 0) {
+            bool ok = sd_autostart_set(false, true);
+            printf("%s: login autostart %s\n", ok ? "OK" : "ERR", ok ? "disabled" : "failed");
+            rc = ok ? 0 : 1;
+        } else if (strcmp(argv[2], "status") == 0) {
+            printf("Login Autostart: %s\n", sd_autostart_is_enabled() ? "ON" : "OFF");
+            rc = 0;
+        } else {
+            print_usage();
+        }
+    } else if (strcmp(argv[1], "prefs") == 0) {
+        if (argc >= 5 && strcmp(argv[2], "set") == 0) {
+            const char *k = argv[3];
+            const char *v = argv[4];
+            if (strcmp(k, "layout") == 0) {
+                sd_sb_append(&sb, "{\"cmd\":\"set_prefs\",\"ui_layout\":");
+                sd_sb_append_json_str(&sb, v);
+                sd_sb_append(&sb, "}\n");
+                rc = send_and_print(sb.data, false);
+            } else if (strcmp(k, "style") == 0) {
+                sd_sb_append(&sb, "{\"cmd\":\"set_prefs\",\"card_style\":");
+                sd_sb_append_json_str(&sb, v);
+                sd_sb_append(&sb, "}\n");
+                rc = send_and_print(sb.data, false);
+            } else if (strcmp(k, "ducking") == 0) {
+                bool on = (strcmp(v, "on") == 0 || strcmp(v, "true") == 0 || strcmp(v, "1") == 0);
+                sd_sb_appendf(&sb, "{\"cmd\":\"set_prefs\",\"prevent_ducking\":%s}\n", on ? "true" : "false");
+                rc = send_and_print(sb.data, false);
+            } else if (strcmp(k, "color") == 0 && argc >= 6) {
+                sd_sb_append(&sb, "{\"cmd\":\"set_prefs\",\"color_device\":");
+                sd_sb_append_json_str(&sb, v);
+                sd_sb_append(&sb, ",\"color_value\":");
+                sd_sb_append_json_str(&sb, argv[5]);
+                sd_sb_append(&sb, "}\n");
+                rc = send_and_print(sb.data, false);
+            } else {
+                print_usage();
+            }
+        } else {
+            char *resp = sd_ipc_request(NULL, "{\"cmd\":\"snapshot\"}\n", true);
+            if (resp) {
+                SdJsonValue *r = sd_json_parse(resp);
+                const SdJsonValue *cfg = sd_json_get(r, "config");
+                printf("UI Layout:       %s\n", sd_json_get_str(cfg, "ui_layout", "list"));
+                printf("Card Style:      %s\n", sd_json_get_str(cfg, "card_style", "tinted"));
+                printf("Prevent Ducking: %s\n", sd_json_get_bool(cfg, "prevent_ducking", false) ? "ON" : "OFF");
+                printf("Login Autostart: %s\n", sd_autostart_is_enabled() ? "ON" : "OFF");
+                sd_json_free(r);
+                free(resp);
+                rc = 0;
+            }
+        }
+    } else if (strcmp(argv[1], "logs") == 0) {
+        char *resp = sd_ipc_request(NULL, "{\"cmd\":\"logs\"}\n", true);
+        if (resp) {
+            SdJsonValue *r = sd_json_parse(resp);
+            const char *logs = sd_json_get_str(r, "logs", "");
+            printf("%s", logs && logs[0] ? logs : "(no daemon logs recorded yet)\n");
+            sd_json_free(r);
+            free(resp);
+            rc = 0;
+        }
+    } else if (strcmp(argv[1], "status") == 0) {
         rc = send_and_print("{\"cmd\":\"snapshot\"}\n", true);
     } else if (strcmp(argv[1], "vol") == 0 && argc >= 4) {
         double pct = strtod(argv[3], NULL);

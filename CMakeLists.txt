@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(sounddeck VERSION 1.1.1 LANGUAGES C)
+project(sounddeck VERSION 1.2.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -14,6 +14,7 @@ pkg_check_modules(GTK3 REQUIRED IMPORTED_TARGET gtk+-3.0)
 add_library(sounddeck_core STATIC
     src/shared/sd_json.c
     src/shared/sd_log.c
+    src/shared/sd_autostart.c
     src/integrations/pipewire/parser.c
     src/integrations/pipewire/router.c
     src/integrations/pipewire/combine.c

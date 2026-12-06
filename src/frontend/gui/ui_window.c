@@ -12,6 +12,7 @@
 #include "constants.h"
 #include "models.h"
 #include "ipc_client.h"
+#include "sd_autostart.h"
 #include "sd_json.h"
 #include "sd_log.h"
 
@@ -1070,6 +1071,16 @@ static void on_duck_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer da
     send_async_cmd(ui, cmd, true);
 }
 
+static void on_autostart_switch_toggled(GtkSwitch *sw, GParamSpec *pspec, gpointer data) {
+    (void)pspec;
+    SdUiApp *ui = (SdUiApp *)data;
+    if (ui->suppressing_signals) return;
+    bool on = gtk_switch_get_active(sw);
+    bool ok = sd_autostart_set(on, true);
+    set_status(ui, ok ? (on ? "Login autostart enabled" : "Login autostart disabled")
+                      : "Failed to update autostart entry");
+}
+
 static void on_profile_save_clicked(GtkButton *btn, gpointer data) {
     (void)btn;
     SdUiApp *ui = (SdUiApp *)data;
@@ -1169,9 +1180,20 @@ static void build_profiles_tab(SdUiApp *ui, const SdJsonValue *snap, const SdJso
     gtk_box_pack_start(GTK_BOX(row3), l3, TRUE, TRUE, 0);
     gtk_box_pack_start(GTK_BOX(row3), dsw, FALSE, FALSE, 0);
 
+    GtkWidget *row4 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+    GtkWidget *l4 = gtk_label_new("Start SoundDeck on Login (Background Tray)");
+    gtk_label_set_xalign(GTK_LABEL(l4), 0.0);
+    GtkWidget *asw = gtk_switch_new();
+    set_a11y(asw, "switch-login-autostart", "Start on Login");
+    gtk_switch_set_active(GTK_SWITCH(asw), sd_autostart_is_enabled());
+    g_signal_connect(asw, "notify::active", G_CALLBACK(on_autostart_switch_toggled), ui);
+    gtk_box_pack_start(GTK_BOX(row4), l4, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(row4), asw, FALSE, FALSE, 0);
+
     gtk_box_pack_start(GTK_BOX(pref_card), row1, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(pref_card), row2, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(pref_card), row3, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(pref_card), row4, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(ui->profiles_box), pref_card, FALSE, FALSE, 0);
 
     /* Assignable Device Colors Card */

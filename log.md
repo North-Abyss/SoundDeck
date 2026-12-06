@@ -136,3 +136,14 @@
   - [.github/workflows/release.yml](.github/workflows/release.yml): Added `build-appimage` job to upload `dist/*.AppImage` to GitHub Releases and `SHA256SUMS.txt`.
   - [packaging/linux/install.sh](packaging/linux/install.sh), [docs/site/install.sh](docs/site/install.sh), & [docs/site/install.html](docs/site/install.html): Added `--appimage` flag to download, SHA256-verify, and install `SoundDeck.AppImage`.
 - **Verified:** `./packaging/linux/build_appimage.sh` built `dist/SoundDeck-1.1.1-x86_64.AppImage` cleanly with valid PNG `.DirIcon`; `./packaging/linux/install.sh --appimage --dry-run`, `./run.sh --test`, and `./run.sh --audit` all passed.
+
+## 2026-12-06 — `v1.2.0` CLI Lifecycle, Autostart, Preferences & Release
+
+- **Goal:** Add CLI commands for booting SoundDeck in background/quick mode with a saved profile, toggling login/power-on autostart, managing preferences/logs from terminal, and releasing `v1.2.0`.
+- **Changes:**
+  - [src/shared/sd_autostart.h](src/shared/sd_autostart.h), [src/shared/sd_autostart.c](src/shared/sd_autostart.c), [CMakeLists.txt](CMakeLists.txt): Added shared XDG autostart (`sounddeck-tray.desktop`) + `systemd --user` (`sounddeckd.service`) helper.
+  - [src/frontend/cli/main_cli.c](src/frontend/cli/main_cli.c): Added `start [--background|--quick] [--profile <name>]`, `stop`, `autostart <on|off|status>`, `prefs [list|set ...]`, and `logs`.
+  - [src/frontend/gui/ui_window.c](src/frontend/gui/ui_window.c): Added **"Start SoundDeck on Login (Background Tray)"** switch in Priority & Profiles → Preferences.
+  - [tests/unit/test_combine_and_profiles.c](tests/unit/test_combine_and_profiles.c): Added `XDG_CONFIG_HOME` autostart enable/disable roundtrip test.
+  - [VERSION](VERSION), [docs/site/cli.html](docs/site/cli.html), `docs/site/*.html`: Bumped to `1.2.0` and documented new CLI subcommands.
+- **Verified:** `./run.sh --test`, `./run.sh --build`, `./run.sh --package linux`, `./packaging/linux/build_appimage.sh`, `./scripts/dev/verify_ui.sh`, `./run.sh --audit`, and `verify_code_rules.py --strict` all exited with code `0`.

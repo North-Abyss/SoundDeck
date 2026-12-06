@@ -17,6 +17,7 @@
 #include "combine.h"
 #include "daemon.h"
 #include "profile_store.h"
+#include "sd_autostart.h"
 
 typedef struct {
   char *pw_dump;
@@ -261,6 +262,19 @@ int main(void) {
 
   sd_daemon_cleanup(&st);
   unlink(cfg_path);
+
+  /* 5. XDG autostart enable/disable roundtrip in isolated temp XDG_CONFIG_HOME */
+  char xdg_dir[256];
+  snprintf(xdg_dir, sizeof(xdg_dir), "/tmp/sounddeck_xdg_%d", (int)getpid());
+  setenv("XDG_CONFIG_HOME", xdg_dir, 1);
+  assert(sd_autostart_set(true, false) == true);
+  assert(sd_autostart_is_enabled() == true);
+  assert(sd_autostart_set(false, false) == true);
+  assert(sd_autostart_is_enabled() == false);
+  char desktop_path[512];
+  if (sd_autostart_desktop_path(desktop_path, sizeof(desktop_path))) unlink(desktop_path);
+  rmdir("/tmp"); /* no-op if non-empty */
+
   free(m.pw_dump);
   free(m.pactl_sinks);
   printf("test_combine_and_profiles: ALL PASSED\n");
