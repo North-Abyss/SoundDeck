@@ -155,3 +155,9 @@
   - [packaging/linux/build_appimage.sh](packaging/linux/build_appimage.sh) & [.github/workflows/release.yml](.github/workflows/release.yml): Marked `build_appimage.sh` executable (`100755`) in git index and invoked via `bash ./packaging/linux/build_appimage.sh`.
   - [VERSION](VERSION), [CMakeLists.txt](CMakeLists.txt), `docs/site/*.html`: Set version to `1.1.2` and replaced `v1.2.0` tag with `v1.1.2`.
 - **Verified:** `./run.sh --test`, `./run.sh --package linux`, `bash ./packaging/linux/build_appimage.sh` (`dist/SoundDeck-1.1.2-x86_64.AppImage`), and `./run.sh --audit` all passed (`0` errors).
+
+## 2026-12-06 — Clean Stale `/usr/local/bin/sounddeck*` on Package Install
+
+- **Goal:** Prevent older `/usr/local/bin/sounddeck*` binaries from shadowing `/usr/bin/sounddeck*` when upgrading via `.deb` or `.rpm` in `install.sh`.
+- **Changes:** [packaging/linux/install.sh](packaging/linux/install.sh) & [docs/site/install.sh](docs/site/install.sh) (`run_sudo rm -f /usr/local/bin/sounddeck /usr/local/bin/sounddeckd /usr/local/bin/sounddeck-ui` before `apt`/`dnf`/`zypper` install).
+- **Verified:** `bash -n packaging/linux/install.sh` and `./run.sh --audit` passed (`0` violations).

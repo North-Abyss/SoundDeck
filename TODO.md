@@ -46,3 +46,10 @@
 - [x] Implement zero-dependency `GDBus` `StatusNotifierItem` + `com.canonical.dbusmenu` tray (`src/frontend/gui/tray_icon.{c,h}`), `packaging/linux/sounddeck-tray.desktop`, and `install.sh` autostart/auto-launch (`--no-tray` opt-out)
 - [x] Extend `./git-sync.sh` with `--pages` flag managing the clean `gh-pages` orphan branch worktree at `workspace/repo/gh-pages/` (containing ONLY `index.html`, `styles.css`, `app.js`, `install.sh`, `assets/`, `.nojekyll`)
 - [x] Bump `v1.1.0` (`VERSION`, `CMakeLists.txt`, `constants.h`, `CHANGELOG.md`, `release-notes.md`), verify `dist/sounddeck_1.1.0_amd64.deb`, sync `main` & `gh-pages`, and release `v1.1.0` via `.github/workflows/release.yml`
+
+## Next / Backlog
+
+- [ ] **In-App Update Checker & Notification Reminder (`v1.1.3+`):**
+  - Check latest GitHub Release tag asynchronously on app startup (non-blocking).
+  - Show a desktop notification / in-app update banner when a newer release is available, with one-click copy/run for `install.sh` or release notes link.
+  - Add a **"Do not remind me about updates"** checkbox (and a toggle in **Priority & Profiles → Preferences**, persisted in `profiles.json` / `config`).

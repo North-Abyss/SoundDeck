@@ -514,13 +514,16 @@ main() {
     else
         case "$pm" in
             apt)
+                run_sudo rm -f /usr/local/bin/sounddeck /usr/local/bin/sounddeckd /usr/local/bin/sounddeck-ui
                 run_sudo apt-get update
                 run_sudo apt-get install -y "$work_tmp/${asset_name}"
                 ;;
             dnf)
+                run_sudo rm -f /usr/local/bin/sounddeck /usr/local/bin/sounddeckd /usr/local/bin/sounddeck-ui
                 run_sudo dnf install -y "$work_tmp/${asset_name}"
                 ;;
             zypper)
+                run_sudo rm -f /usr/local/bin/sounddeck /usr/local/bin/sounddeckd /usr/local/bin/sounddeck-ui
                 run_sudo zypper install -y --allow-unsigned-rpm "$work_tmp/${asset_name}"
                 ;;
             *)
